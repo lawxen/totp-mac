@@ -18,12 +18,14 @@ struct ManageView: View {
         case add
         case importText
         case edit(Entry)
+        case export(Entry)
 
         var id: String {
             switch self {
             case .add: return "add"
             case .importText: return "import"
             case .edit(let entry): return "edit-\(entry.id)"
+            case .export(let entry): return "export-\(entry.id)"
             }
         }
     }
@@ -71,6 +73,8 @@ struct ManageView: View {
                 ImportSheet(store: store) { message in showToast(message) }
             case .edit(let entry):
                 EditEntrySheet(store: store, entry: entry) { _ in showToast("已保存") }
+            case .export(let entry):
+                EntryExportSheet(entry: entry)
             }
         }
         .confirmationDialog(
@@ -204,6 +208,7 @@ struct ManageView: View {
                         ManageRow(
                             entry: entry,
                             onCopy: { copy(entry) },
+                            onExport: { activeSheet = .export(entry) },
                             onEdit: { activeSheet = .edit(entry) },
                             onDelete: { deleteEntry = entry }
                         )
@@ -335,6 +340,7 @@ struct ManageView: View {
 private struct ManageRow: View {
     let entry: Entry
     let onCopy: () -> Void
+    let onExport: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
 
@@ -387,6 +393,11 @@ private struct ManageRow: View {
 
             HStack(spacing: 4) {
                 RowActionButton(systemImage: "doc.on.doc", help: "复制", action: onCopy)
+                RowActionButton(
+                    systemImage: "square.and.arrow.up",
+                    help: "导出二维码或文本",
+                    action: onExport
+                )
                 RowActionButton(systemImage: "pencil", help: "编辑", action: onEdit)
                 RowActionButton(
                     systemImage: "trash",
@@ -395,7 +406,7 @@ private struct ManageRow: View {
                     action: onDelete
                 )
             }
-            .frame(width: 90)
+            .frame(width: 118)
         }
         .padding(.horizontal, 18)
         .frame(height: 62)

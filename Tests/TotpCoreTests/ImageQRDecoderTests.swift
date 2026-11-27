@@ -15,6 +15,19 @@ struct ImageQRDecoderTests {
         #expect(ImageQRDecoder.decode(image: scaled) == payload)
     }
 
+    @Test func generatedQRCodeRoundTrips() throws {
+        let payload = OTPAuthURI.make(
+            issuer: "Example",
+            account: "alice",
+            secret: "JBSWY3DPEHPK3PXP",
+            algorithm: "SHA256",
+            digits: 8,
+            period: 60
+        )
+        let cgImage = try #require(QRCodeImage.make(for: payload))
+        #expect(ImageQRDecoder.decode(image: CIImage(cgImage: cgImage)) == payload)
+    }
+
     @Test func noQRCodeReturnsNil() throws {
         let filter = CIFilter(name: "CIConstantColorGenerator")
         filter?.setValue(CIColor(red: 1, green: 1, blue: 1), forKey: "inputColor")

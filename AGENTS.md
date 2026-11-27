@@ -16,7 +16,7 @@
 make app       # 生成 dist/totp.app（release + 图标 + ad-hoc 签名）
 make run       # 构建并打开
 make install   # 安装到 ~/Applications
-make test      # 运行全部核心测试（当前 29 项）
+make test      # 运行全部核心测试（当前 30 项）
 make clean     # 清理 .build、dist、生成图标
 
 open dist/totp.app
@@ -58,6 +58,7 @@ Sources/TotpCore/
   EntryStore.swift    JSON 存储、去重、迁移、权限
   ImportParser.swift  otpauth/Google Authenticator/Base32 导入
   OTPAuthURI.swift    otpauth:// 导出与导出文本
+  QRCodeImage.swift   单条导出用的二维码生成
   ImageQRDecoder.swift 图片二维码识别（CIDetector）
 
 Sources/Totp/
@@ -68,6 +69,7 @@ Sources/Totp/
   ManageView.swift    管理窗口、导入/导出入口
   AddEntrySheet.swift
   EditEntrySheet.swift
+  EntryExportSheet.swift 单条导出（二维码/文本）
   ImportSheet.swift
   Theme.swift         通用 UI 组件
 
@@ -90,7 +92,7 @@ docs/                 README 截图（已提交）
 
 ### 管理窗口
 
-- 支持添加、编辑名称、删除、复制、导入、导出。
+- 支持添加、编辑名称、删除、复制、导入、全量导出和单条导出。
 - 列表按发行方/账户排序；倒计时每秒刷新。
 - 删除有确认，导出按钮在没有条目时禁用。
 
@@ -105,9 +107,10 @@ docs/                 README 截图（已提交）
 ### 导出
 
 - 管理窗口「导出」把全部条目保存为 `.txt`，每行一个 `otpauth://totp/...`。
+- 每行的导出按钮打开单条导出 sheet：二维码预览、保存二维码 PNG、复制或保存 otpauth 文本；保存文件 `0600`。
 - 包含 `issuer`、账户、`secret`、`algorithm`、`digits`、`period`；中文和特殊字符百分号编码。
 - 导出文件会设为 `0600`，因为包含明文密钥。
-- `OTPAuthURI` 的导入→导出→导入往返测试必须保持通过。
+- `OTPAuthURI` 的导入→导出→导入往返测试必须保持通过；二维码生成后必须能被 `ImageQRDecoder` 解回同一 URI。
 
 ### 存储
 
@@ -154,9 +157,9 @@ docs/                 README 截图（已提交）
 
 ## 验收清单
 
-1. `make test` 全部通过（当前 29 项，5 个 suite）。
+1. `make test` 全部通过（当前 30 项，5 个 suite）。
 2. `make app` 成功并完成 ad-hoc 签名。
-3. 手动冒烟：菜单栏图标 → 快捷面板搜索/复制；管理窗口添加/删除/复制；从图片导入二维码；导入 `otpauth://`；导出后再导入。
+3. 手动冒烟：菜单栏图标 → 快捷面板搜索/复制；管理窗口添加/删除/复制；从图片导入二维码；全量导出与单条二维码/文本导出后再导入。
 4. 数据相关改动：确认目录 `0700`、文件 `0600`，旧数据迁移仍可用。
 5. 更新 README / 截图（如涉及 UI）。
 
