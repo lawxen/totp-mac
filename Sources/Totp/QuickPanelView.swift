@@ -210,11 +210,18 @@ private struct QuickRow: View {
                         .monospacedDigit()
                         .foregroundStyle(copied ? Color.green : Color.primary)
                         .lineLimit(1)
-                    CountdownBar(
-                        remaining: result?.remaining ?? 0,
-                        period: entry.period,
-                        width: 62
-                    )
+                    HStack(spacing: 6) {
+                        CountdownBar(
+                            remaining: result?.remaining ?? 0,
+                            period: entry.period,
+                            width: 54
+                        )
+                        Text("\(result?.remaining ?? 0)s")
+                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24, alignment: .trailing)
+                    }
                 }
             }
             .padding(.horizontal, 16)

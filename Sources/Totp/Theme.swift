@@ -68,7 +68,6 @@ struct CountdownBar: View {
                 .frame(width: width * fraction)
         }
         .frame(width: width, height: 3)
-        .animation(.linear(duration: 1), value: remaining)
     }
 }
 

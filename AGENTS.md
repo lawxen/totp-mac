@@ -90,6 +90,7 @@ docs/                 README 截图（已提交）
 - 设置保存在 UserDefaults 的 `quickPanelLimit`，默认 15；选项在 `AppSettings.quickPanelLimitOptions`。
 - 调整入口有两处：快捷面板底部数量菜单、管理窗口右上角 `⋯` 菜单。
 - 面板高度由 `AppDelegate.quickPanelHeight()` 根据行数和屏幕可用高度计算；改行高、header/footer 高度时必须同步更新公式。
+- 每行右侧显示剩余秒数（与进度条共用已有的每秒刷新，不额外起 timer）。
 - 输入关键字时搜索全部条目；点击一行复制原始数字验证码，约 0.45 秒后关闭面板并更新最近使用排序。
 
 ### 管理窗口
