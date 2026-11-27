@@ -39,7 +39,7 @@ struct ImportSheet: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text("摄像头扫码请用工具栏「扫码」")
+                Text("支持二维码截图 / 照片")
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
             }
@@ -97,7 +97,7 @@ struct ImportSheet: View {
                 .frame(maxHeight: 76)
             }
 
-            Text("Google Authenticator：转移验证码 → 导出账号 → 显示二维码，然后点工具栏「扫码」，或把二维码截图存成图片后用「从图片导入」。")
+            Text("Google Authenticator：转移验证码 → 导出账号 → 显示二维码 → 截图保存后用「从图片导入」。")
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -17,14 +17,12 @@ struct ManageView: View {
     private enum ActiveSheet: Identifiable {
         case add
         case importText
-        case scanner
         case edit(Entry)
 
         var id: String {
             switch self {
             case .add: return "add"
             case .importText: return "import"
-            case .scanner: return "scanner"
             case .edit(let entry): return "edit-\(entry.id)"
             }
         }
@@ -48,13 +46,14 @@ struct ManageView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        let entries = filteredEntries
+        return ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 header
                 divider
-                content
+                content(entries)
                 divider
-                footer
+                footer(entries)
             }
             if let toastText {
                 ToastView(text: toastText)
@@ -70,8 +69,6 @@ struct ManageView: View {
                 AddEntrySheet(store: store) { message in showToast(message) }
             case .importText:
                 ImportSheet(store: store) { message in showToast(message) }
-            case .scanner:
-                CameraScanSheet { payload in importPayload(payload) }
             case .edit(let entry):
                 EditEntrySheet(store: store, entry: entry) { _ in showToast("已保存") }
             }
@@ -118,14 +115,6 @@ struct ManageView: View {
                 .frame(width: 260)
 
             Spacer(minLength: 12)
-
-            Button {
-                activeSheet = .scanner
-            } label: {
-                Label("扫码", systemImage: "qrcode.viewfinder")
-            }
-            .buttonStyle(.bordered)
-            .help("用摄像头扫描二维码")
 
             Button {
                 activeSheet = .importText
@@ -193,10 +182,10 @@ struct ManageView: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ entries: [Entry]) -> some View {
         if store.entries.isEmpty {
             emptyState
-        } else if filteredEntries.isEmpty {
+        } else if entries.isEmpty {
             VStack(spacing: 8) {
                 Spacer()
                 Image(systemName: "magnifyingglass")
@@ -211,14 +200,14 @@ struct ManageView: View {
         } else {
             ScrollView(.vertical, showsIndicators: true) {
                 LazyVStack(spacing: 0) {
-                    ForEach(filteredEntries) { entry in
+                    ForEach(entries) { entry in
                         ManageRow(
                             entry: entry,
                             onCopy: { copy(entry) },
                             onEdit: { activeSheet = .edit(entry) },
                             onDelete: { deleteEntry = entry }
                         )
-                        if entry.id != filteredEntries.last?.id {
+                        if entry.id != entries.last?.id {
                             Divider().padding(.leading, 18)
                         }
                     }
@@ -243,16 +232,14 @@ struct ManageView: View {
             AppGlyph(size: 34)
             Text("还没有验证码")
                 .font(.system(size: 17, weight: .semibold))
-            Text("用摄像头扫码，导入 Google Authenticator，或手动添加")
+            Text("导入 Google Authenticator、从图片导入，或手动添加")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             HStack(spacing: 10) {
-                Button("扫码导入") { activeSheet = .scanner }
+                Button("导入验证码") { activeSheet = .importText }
                     .buttonStyle(.borderedProminent)
                 Button("手动添加") { activeSheet = .add }
                     .buttonStyle(.bordered)
-                Button("导入链接") { activeSheet = .importText }
-                    .buttonStyle(.borderless)
             }
             .padding(.top, 4)
             Spacer()
@@ -260,11 +247,11 @@ struct ManageView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var footer: some View {
+    private func footer(_ entries: [Entry]) -> some View {
         HStack(spacing: 6) {
             Text("共 \(store.entries.count) 个验证码")
             if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("· 匹配 \(filteredEntries.count) 个")
+                Text("· 匹配 \(entries.count) 个")
             }
             Spacer()
             Label("数据仅保存在本机", systemImage: "lock.fill")
@@ -330,27 +317,6 @@ struct ManageView: View {
         showToast("已复制 \(TOTP.format(result.code))")
     }
 
-    private func importPayload(_ payload: String) {
-        do {
-            let summary = try store.importPayload(payload)
-            if summary.imported > 0 {
-                var message = "已导入 \(summary.imported) 个验证码"
-                if summary.skipped > 0 {
-                    message += "，跳过 \(summary.skipped) 个"
-                }
-                showToast(message)
-            } else if summary.skipped > 0 {
-                showToast("已存在，跳过 \(summary.skipped) 个")
-            } else if let error = summary.errors.first {
-                showToast(error)
-            } else {
-                showToast("没有可导入的验证码")
-            }
-        } catch {
-            showToast(error.localizedDescription)
-        }
-    }
-
     private func showToast(_ text: String) {
         toastWorkItem?.cancel()
         withAnimation(.easeOut(duration: 0.18)) {
@@ -375,29 +341,29 @@ private struct ManageRow: View {
     @State private var hovering = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let result = entry.code(at: context.date)
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1)
-                    HStack(spacing: 7) {
-                        if !entry.subtitleText.isEmpty {
-                            Text(entry.subtitleText)
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                        if entry.algorithm != "SHA1" || entry.digits != 6 || entry.period != 30 {
-                            Text(entry.metadataText)
-                                .font(.system(size: 9.5, design: .monospaced))
-                                .foregroundStyle(.tertiary)
-                        }
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                HStack(spacing: 7) {
+                    if !entry.subtitleText.isEmpty {
+                        Text(entry.subtitleText)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    if entry.algorithm != "SHA1" || entry.digits != 6 || entry.period != 30 {
+                        Text(entry.metadataText)
+                            .font(.system(size: 9.5, design: .monospaced))
+                            .foregroundStyle(.tertiary)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let result = entry.code(at: context.date)
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(result.map { TOTP.format($0.code) } ?? "------")
                         .font(.system(size: 17, weight: .semibold, design: .monospaced))
@@ -417,24 +383,24 @@ private struct ManageRow: View {
                     }
                 }
                 .frame(width: 156, alignment: .trailing)
-
-                HStack(spacing: 4) {
-                    RowActionButton(systemImage: "doc.on.doc", help: "复制", action: onCopy)
-                    RowActionButton(systemImage: "pencil", help: "编辑", action: onEdit)
-                    RowActionButton(
-                        systemImage: "trash",
-                        help: "删除",
-                        isDestructive: true,
-                        action: onDelete
-                    )
-                }
-                .frame(width: 90)
             }
-            .padding(.horizontal, 18)
-            .frame(height: 62)
-            .background(hovering ? Color.primary.opacity(0.035) : Color.clear)
-            .onHover { hovering = $0 }
+
+            HStack(spacing: 4) {
+                RowActionButton(systemImage: "doc.on.doc", help: "复制", action: onCopy)
+                RowActionButton(systemImage: "pencil", help: "编辑", action: onEdit)
+                RowActionButton(
+                    systemImage: "trash",
+                    help: "删除",
+                    isDestructive: true,
+                    action: onDelete
+                )
+            }
+            .frame(width: 90)
         }
+        .padding(.horizontal, 18)
+        .frame(height: 62)
+        .background(hovering ? Color.primary.opacity(0.035) : Color.clear)
+        .onHover { hovering = $0 }
     }
 }
 

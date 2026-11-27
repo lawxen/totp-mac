@@ -2,7 +2,7 @@ import AppKit
 import TotpCore
 import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     private let store: EntryStore = {
         let environment = ProcessInfo.processInfo.environment
         if let path = environment["TOTP_DATA_PATH"], !path.isEmpty {
@@ -186,6 +186,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         lastPopoverClose = Date().timeIntervalSinceReferenceDate
+        let closedPopover = notification.object as? NSPopover
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.popover === closedPopover else { return }
+            // Release the hosting controller and its per-row timelines.
+            self.popover = nil
+        }
     }
 
     // MARK: - Management window
@@ -208,12 +214,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             window.minSize = NSSize(width: 860, height: 540)
             window.isReleasedWhenClosed = false
             window.isRestorable = false
+            window.delegate = self
             window.center()
             manageWindow = window
         }
 
         activateApp()
         manageWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              window === manageWindow else {
+            return
+        }
+        // Drop the SwiftUI hierarchy (and its timelines) when the window closes.
+        manageWindow = nil
     }
 
     private func activateApp() {

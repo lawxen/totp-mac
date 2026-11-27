@@ -30,12 +30,13 @@ struct QuickPanelView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let entries = filteredEntries
+        return VStack(spacing: 0) {
             header
             divider
-            content
+            content(entries)
             divider
-            footer
+            footer(entries)
         }
         .frame(width: 380, height: panelHeight)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -68,10 +69,10 @@ struct QuickPanelView: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ entries: [Entry]) -> some View {
         if store.entries.isEmpty {
             emptyState
-        } else if filteredEntries.isEmpty {
+        } else if entries.isEmpty {
             VStack(spacing: 8) {
                 Spacer()
                 Image(systemName: "magnifyingglass")
@@ -86,13 +87,13 @@ struct QuickPanelView: View {
         } else {
             ScrollView(.vertical, showsIndicators: true) {
                 LazyVStack(spacing: 0) {
-                    ForEach(filteredEntries) { entry in
+                    ForEach(entries) { entry in
                         QuickRow(
                             entry: entry,
                             copied: copiedID == entry.id,
                             onCopy: { copy(entry) }
                         )
-                        if entry.id != filteredEntries.last?.id {
+                        if entry.id != entries.last?.id {
                             Divider().padding(.leading, 16)
                         }
                     }
@@ -109,7 +110,7 @@ struct QuickPanelView: View {
             AppGlyph(size: 30)
             Text("还没有验证码")
                 .font(.system(size: 14, weight: .semibold))
-            Text("在管理窗口中扫码、导入或手动添加")
+            Text("在管理窗口中导入或手动添加")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             Button("打开管理窗口", action: onOpenManage)
@@ -121,7 +122,7 @@ struct QuickPanelView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var footer: some View {
+    private func footer(_ entries: [Entry]) -> some View {
         HStack(spacing: 5) {
             if store.entries.isEmpty {
                 Text("数据仅保存在本机")
@@ -140,7 +141,7 @@ struct QuickPanelView: View {
                     }
                 } label: {
                     HStack(spacing: 3) {
-                        Text("最近使用 · \(filteredEntries.count) 个")
+                        Text("最近使用 · \(entries.count) 个")
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 7, weight: .bold))
                     }
@@ -151,7 +152,7 @@ struct QuickPanelView: View {
                 .fixedSize()
                 .help("调整快捷面板显示数量（5–30）")
             } else {
-                Text("搜索结果 · \(filteredEntries.count) 个")
+                Text("搜索结果 · \(entries.count) 个")
             }
             Spacer()
             if !store.entries.isEmpty {
@@ -187,23 +188,23 @@ private struct QuickRow: View {
     @State private var hovering = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let result = entry.code(at: context.date)
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title)
-                        .font(.system(size: 13, weight: .semibold))
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                if !entry.subtitleText.isEmpty {
+                    Text(entry.subtitleText)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    if !entry.subtitleText.isEmpty {
-                        Text(entry.subtitleText)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
                 }
+            }
 
-                Spacer(minLength: 8)
+            Spacer(minLength: 8)
 
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let result = entry.code(at: context.date)
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(copied ? "已复制" : (result.map { TOTP.format($0.code) } ?? "------"))
                         .font(.system(size: 18, weight: .semibold, design: .monospaced))
@@ -224,14 +225,14 @@ private struct QuickRow: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(height: 48)
-            .contentShape(Rectangle())
-            .background(hovering ? Color.primary.opacity(0.045) : Color.clear)
-            .onHover { hovering = $0 }
-            .onTapGesture(perform: onCopy)
-            .help("点击复制验证码")
-            .animation(.easeOut(duration: 0.15), value: copied)
         }
+        .padding(.horizontal, 16)
+        .frame(height: 48)
+        .contentShape(Rectangle())
+        .background(hovering ? Color.primary.opacity(0.045) : Color.clear)
+        .onHover { hovering = $0 }
+        .onTapGesture(perform: onCopy)
+        .help("点击复制验证码")
+        .animation(.easeOut(duration: 0.15), value: copied)
     }
 }

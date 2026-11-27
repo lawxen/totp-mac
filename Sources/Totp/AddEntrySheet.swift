@@ -20,7 +20,7 @@ struct AddEntrySheet: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("添加验证码")
                 .font(.system(size: 17, weight: .semibold))
-            Text("手工填写 Base32 密钥；也可以回到管理窗口扫码或导入。")
+            Text("手工填写 Base32 密钥；也可以回到管理窗口导入。")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .padding(.top, 4)

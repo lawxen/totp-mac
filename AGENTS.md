@@ -16,7 +16,7 @@
 make app       # 生成 dist/totp.app（release + 图标 + ad-hoc 签名）
 make run       # 构建并打开
 make install   # 安装到 ~/Applications
-make test      # 运行全部核心测试（当前 30 项）
+make test      # 运行全部核心测试（当前 29 项）
 make clean     # 清理 .build、dist、生成图标
 
 open dist/totp.app
@@ -46,11 +46,7 @@ open dist/totp.app --args --data /tmp/totp-demo/entries.json --manage
 - Makefile 自动使用 CLT 自带的 `MacOSX26.5.sdk` 编译 UI（该 SDK 的 SwiftUI 仍是普通 property wrapper）。
 - CLT 也不带 XCTest；测试使用 Swift Testing。Makefile 会把 `TestingMacros` 插件路径传给 `swift test`。
 - 如安装了完整 Xcode，可以去掉 SDK 覆盖，但不要随意改动 Makefile 中的兼容逻辑。
-- App 使用 ad-hoc 签名；重新构建后 bundle 的代码签名会变化，摄像头 TCC 可能需重新授权：
-
-```bash
-tccutil reset Camera com.lawxen.totp
-```
+- App 使用 ad-hoc 签名；重新构建后从 `dist/totp.app` 运行。
 
 ## 目录结构
 
@@ -73,7 +69,6 @@ Sources/Totp/
   AddEntrySheet.swift
   EditEntrySheet.swift
   ImportSheet.swift
-  CameraScanSheet.swift AVFoundation + Vision 扫码
   Theme.swift         通用 UI 组件
 
 Tests/TotpCoreTests/  Swift Testing 测试
@@ -95,7 +90,7 @@ docs/                 README 截图（已提交）
 
 ### 管理窗口
 
-- 支持添加、编辑名称、删除、复制、扫码、导入、导出。
+- 支持添加、编辑名称、删除、复制、导入、导出。
 - 列表按发行方/账户排序；倒计时每秒刷新。
 - 删除有确认，导出按钮在没有条目时禁用。
 
@@ -104,7 +99,7 @@ docs/                 README 截图（已提交）
 - 支持 `otpauth://totp/...` 链接。
 - 支持 Google Authenticator `otpauth-migration://`（protobuf；多张分批二维码；HOTP/MD5 跳过并提示）。
 - 支持纯 Base32 密钥，包括 `JBSWY 3DP...` 这种分组写法。
-- 支持图片二维码（PNG/JPG/HEIC 等）和摄像头扫码。
+- 支持图片二维码（PNG/JPG/HEIC 等截图/照片）。
 - 去重键包含发行方、账户、密钥、算法、位数、周期。
 
 ### 导出
@@ -119,14 +114,14 @@ docs/                 README 截图（已提交）
 - 正式数据：`~/Library/Application Support/totp/entries.json`，目录 `0700`，文件 `0600`。
 - 写入必须走 `EntryStore` 的原子保存逻辑，不要直接写 JSON 文件。
 - 首次以默认路径启动时，如果存在旧版 `~/Library/Application Support/Kelpfish/entries.json` 且新文件不存在，会复制迁移（旧文件保留）。
-- 改变数据路径、应用名或 bundle id 时必须考虑迁移和 TCC 影响。
+- 改变数据路径、应用名或 bundle id 时必须考虑数据迁移影响。
 
-### 摄像头扫码
+### 性能约束
 
-- 使用 `AVCaptureVideoDataOutput` + Vision（`VNDetectBarcodesRequest`）。
-- 不要改回 `AVCaptureMetadataOutput`：本机摄像头曾出现二维码元数据不可用。
-- 摄像头权限依赖 `Info.plist` 的 `NSCameraUsageDescription`；不要删除。
-- 扫码界面在管理窗口内以 sheet 呈现；关闭或识别成功后必须停止 session。
+- `TimelineView` 只包住验证码 / 剩余秒数 / 进度条，不要包整行；meta、按钮、hover 状态应在外面。
+- 关闭的 popover 和管理窗口必须释放 SwiftUI 内容（`AppDelegate.popoverDidClose` / `windowWillClose`），避免隐藏的每秒刷新。
+- 列表的过滤/排序每个 body 只算一次；不要在 `ForEach` 行内重复访问 `filteredEntries` 计算属性。
+- 摄像头扫码已移除；不要重新引入 AVFoundation/Vision 摄像头扫描，统一使用图片导入。
 
 ### UI 约定
 
@@ -150,7 +145,7 @@ docs/                 README 截图（已提交）
 - 纯逻辑放在 `TotpCore`，UI 放在 `Totp`；核心逻辑应可单元测试。
 - 测试只用 Swift Testing（`import Testing`、`@Test`、`#expect`、`#require`），不要引入 XCTest。
 - Package.swift 使用 tools 6.0，但所有 target 锁定 `swiftLanguageMode(.v5)`；不要无必要切到 Swift 6 严格并发。
-- 不增加外部依赖；使用系统框架（CryptoKit、AVFoundation、Vision、CoreImage、SwiftUI、AppKit）。
+- 不增加外部依赖；使用系统框架（CryptoKit、CoreImage、SwiftUI、AppKit）。
 - 保持 JSON schema（`version: 1`、`entries`）和 `Entry` 字段兼容；旧 Kelpfish 数据依赖这个格式。
 - 保持 otpauth 导入/导出字段和百分号编码行为；相关测试在 `OTPAuthURITests`。
 - 修改 UI 时同步更新 README 和 `docs/` 截图；截图使用临时演示数据。
@@ -159,18 +154,16 @@ docs/                 README 截图（已提交）
 
 ## 验收清单
 
-1. `make test` 全部通过（当前 30 项，5 个 suite）。
+1. `make test` 全部通过（当前 29 项，5 个 suite）。
 2. `make app` 成功并完成 ad-hoc 签名。
-3. 手动冒烟：菜单栏图标 → 快捷面板搜索/复制；管理窗口添加/删除/复制；导入 `otpauth://`；导出后再导入。
-4. 相机相关改动：确认权限弹窗和 Vision 识别逻辑可编译，尽量实际打开一次扫码 sheet。
-5. 数据相关改动：确认目录 `0700`、文件 `0600`，旧数据迁移仍可用。
-6. 更新 README / 截图（如涉及 UI）。
+3. 手动冒烟：菜单栏图标 → 快捷面板搜索/复制；管理窗口添加/删除/复制；从图片导入二维码；导入 `otpauth://`；导出后再导入。
+4. 数据相关改动：确认目录 `0700`、文件 `0600`，旧数据迁移仍可用。
+5. 更新 README / 截图（如涉及 UI）。
 
 ## 故障排查
 
 - `SwiftUIMacros.StateMacro ... could not be found`：用 `make`（SDK 26.5）或安装完整 Xcode。
 - `unable to resolve module dependency: 'XCTest'`：本机 CLT 没有 XCTest；用 `make test`（Swift Testing + 插件路径）。
-- 摄像头权限异常：`tccutil reset Camera com.lawxen.totp`，退出并重新打开。
 - 菜单栏看不到盾牌图标：状态项由 macOS 放在当前活动显示器；检查是否被 Bartender / Ice 隐藏，或菜单栏过满。
 - 旧版数据看不到：确认 `~/Library/Application Support/Kelpfish/entries.json` 存在，且新版默认路径尚无文件；首次以默认路径启动会迁移。
 - 快捷面板高度不对：检查 `AppDelegate.quickPanelHeight()` 与 SwiftUI 行高/header/footer 高度是否一致。
@@ -178,6 +171,7 @@ docs/                 README 截图（已提交）
 ## 已知限制
 
 - 仅支持 TOTP；HOTP 和 MD5 不支持，导入时会跳过并提示。
+- 不支持摄像头扫码；只支持从图片导入二维码。
 - 密钥明文保存，不使用 Keychain；导出的 `.txt` 同样是明文。
 - 不支持 iCloud/多设备同步、Touch ID 解锁。
 - 菜单栏图标位置受 macOS 多显示器和菜单栏管理工具影响。

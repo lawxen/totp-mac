@@ -11,9 +11,8 @@
 - **菜单栏图标**：点击盾牌图标弹出快捷面板，默认显示最近使用的 15 个验证码（数量可在 5–30 之间调整）；输入关键字可搜索全部验证码；点击一行直接复制 6/8 位验证码，然后自动收起面板。
 - **独立管理窗口**：搜索、复制、编辑名称、删除、手动添加、查看倒计时。
 - **多种导入方式**
-  - 摄像头扫描 `otpauth://totp/...` 二维码；
-  - 导入 Google Authenticator 的「导出账号」二维码（`otpauth-migration://...`，支持多张分批二维码，重复项自动跳过）；
-  - 从 PNG/JPG/HEIC 等图片识别二维码；
+  - 从二维码截图 / PNG / JPG / HEIC 图片识别；
+  - 导入 Google Authenticator 的「导出账号」二维码图片（`otpauth-migration://...`，支持多张分批二维码，重复项自动跳过）；
   - 直接粘贴 `otpauth://` 链接、Google Authenticator 迁移链接，或 Base32 密钥。
 - **导出**：管理窗口点「导出」，把全部验证码保存为 `.txt` 文件，每行一个 `otpauth://totp/...` 链接，可导入其他认证器或重新导入本应用。
 - 支持 SHA1 / SHA256 / SHA512、6 位 / 8 位验证码、自定义周期。
@@ -38,7 +37,7 @@ make test      # 运行核心单元测试
 open dist/totp.app
 ```
 
-全新安装首次打开是空列表，点菜单栏图标 →「管理全部验证」→ 扫码或添加。
+全新安装首次打开是空列表，点菜单栏图标 →「管理全部验证」→ 导入或添加。
 
 ### 关于 SDK（本机 CLT 环境）
 
@@ -66,8 +65,7 @@ CLT 同时安装了 `MacOSX26.5.sdk`，其中的 SwiftUI 仍使用普通 propert
 
 ### 管理窗口
 
-- **扫码**：打开摄像头扫描二维码。首次使用会请求摄像头权限。
-- **导入**：粘贴链接/密钥，或选择一张二维码图片。
+- **导入**：粘贴链接/密钥，或从二维码截图/图片导入。
 - **添加**：手动填写发行方、账户、Base32 密钥、算法、位数、周期。
 - **导出**：把全部条目保存为 `.txt`，每行一个 `otpauth://totp/...` 链接（包含发行方、账户、密钥、算法、位数、周期）。导出文件包含明文密钥，请妥善保管。
 - 每行最右侧：复制、编辑名称、删除。
@@ -78,11 +76,10 @@ CLT 同时安装了 `MacOSX26.5.sdk`，其中的 SwiftUI 仍使用普通 propert
 
 1. 在 Google Authenticator 中打开「转移验证码」→「导出账号」；
 2. 选择要导出的账号，生成二维码；
-3. 在 totp 管理窗口点「扫码」，把手机二维码对准摄像头；
-4. 若 Google Authenticator 生成了多张二维码，逐张扫描即可；
-5. 已经存在的账号会自动跳过，不会重复添加。
-
-也可以对导出的二维码截图，然后用「导入 → 从图片导入…」。
+3. 把生成的二维码截图保存为图片；
+4. 在 totp 管理窗口点「导入」→「从图片导入…」，选择该图片；
+5. 若 Google Authenticator 生成了多张二维码，逐张截图并导入即可；
+6. 已经存在的账号会自动跳过，不会重复添加。
 
 ### 支持粘贴的内容
 
@@ -100,17 +97,11 @@ JBSW Y3DP EHPK 3PXP
 
 - 数据文件：`~/Library/Application Support/totp/entries.json`
 - 目录权限 `0700`，文件权限 `0600`
-- 如果之前运行过 Kelpfish 版本，首次启动会把旧目录 `~/Library/Application Support/Kelpfish/entries.json` 复制到新位置。bundle id 已改为 `com.lawxen.totp`，摄像头权限需要重新授予。
+- 如果之前运行过 Kelpfish 版本，首次启动会把旧目录 `~/Library/Application Support/Kelpfish/entries.json` 复制到新位置。
 - 密钥以 Base32 明文保存，**没有**使用 Keychain 或额外加密。请确保已开启 FileVault，不要把这个文件放进不可信的同步目录。
 - 应用不会发起任何网络请求。
 - 导出的 `.txt` 文件同样是明文密钥；尽量只保存在本机，使用后及时删除。导出文件权限会设为 `0600`。
-- 应用使用 ad-hoc 签名。重新构建后，如果摄像头权限没有重新弹出，可以重置一次 TCC：
-
-  ```bash
-  tccutil reset Camera com.lawxen.totp
-  ```
-
-  然后退出并重新打开 totp。
+- 应用使用 ad-hoc 签名，仅在本机使用。
 
 ## 限制
 
@@ -123,7 +114,7 @@ JBSW Y3DP EHPK 3PXP
 
 ```
 Sources/TotpCore/      TOTP、Base32、导入解析、二维码图片识别、存储
-Sources/Totp/          AppKit 菜单栏 / 弹窗 / 管理窗口 / SwiftUI 界面 / 摄像头
+Sources/Totp/          AppKit 菜单栏 / 弹窗 / 管理窗口 / SwiftUI 界面
 Tests/TotpCoreTests/   Swift Testing 单元测试
 tools/IconGen.swift        生成应用图标
 build/Info.plist           App bundle 配置
