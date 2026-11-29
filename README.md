@@ -87,7 +87,7 @@ CLT 同时安装了 `MacOSX26.5.sdk`，其中的 SwiftUI 仍使用普通 propert
 每行一条，可以混合：
 
 ```
-otpauth://totp/GitHub:lawxen?secret=JBSWY3DPEHPK3PXP&issuer=GitHub
+otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub
 otpauth-migration://offline?data=...
 JBSW Y3DP EHPK 3PXP
 ```

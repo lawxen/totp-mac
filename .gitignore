@@ -1,3 +1,14 @@
+# Local TOTP data and exports contain plaintext secrets
+entries.json
+entries.json.*
+*.txt
+*-qr.png
+.env
+.env.*
+*.pem
+*.p12
+*.key
+
 .build/
 dist/
 build/totp.iconset/
