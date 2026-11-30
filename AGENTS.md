@@ -48,6 +48,13 @@ open dist/totp.app --args --data /tmp/totp-demo/entries.json --manage
 - 如安装了完整 Xcode，可以去掉 SDK 覆盖，但不要随意改动 Makefile 中的兼容逻辑。
 - App 使用 ad-hoc 签名；重新构建后从 `dist/totp.app` 运行。
 
+## 发布
+
+- `.github/workflows/release.yml`：推送 `v*` tag 时在 `macos-15`（arm64）构建并创建 GitHub Release。
+- Release 只允许上传 `totp-macos-arm64.zip`，里面只有 `totp.app`；不要添加 x86/universal 或其他 asset。
+- GitHub 自动生成的 Source code 链接无法移除。
+- App 是 ad-hoc 签名；下载后可能需要在 Finder 右键打开，或去 quarantine。
+
 ## 目录结构
 
 ```text
@@ -74,6 +81,7 @@ Sources/Totp/
   Theme.swift         通用 UI 组件
 
 Tests/TotpCoreTests/  Swift Testing 测试
+.github/workflows/release.yml  tag 触发的 arm64 Release
 tools/IconGen.swift   生成应用图标
 build/Info.plist      App bundle 配置（已提交）
 docs/                 README 截图（已提交）

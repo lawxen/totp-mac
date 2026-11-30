@@ -52,6 +52,25 @@ CLT 同时安装了 `MacOSX26.5.sdk`，其中的 SwiftUI 仍使用普通 propert
 
 `make test` 也不需要 XCTest：测试使用 Swift Testing，Makefile 会自动把 CLT 里的 `TestingMacros` 插件路径传给 `swift test`。
 
+## 发布 Release
+
+推送 `v*` 标签会触发 `.github/workflows/release.yml`：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+- Runner 使用 `macos-15`（Apple Silicon / arm64），构建时会校验 `lipo -archs` 只有 `arm64`
+- Release 只上传一个 `totp-macos-arm64.zip`，压缩包内只有 `totp.app`
+- 不包含源码、脚本、校验文件或其他资产
+- GitHub 仍会自动显示 Source code (zip/tar.gz) 链接，这是 GitHub 平台行为，无法关闭
+- App 使用 ad-hoc 签名；从浏览器下载后如果 Gatekeeper 拦截，右键「打开」，或执行：
+
+```bash
+xattr -dr com.apple.quarantine /path/to/totp.app
+```
+
 ## 使用
 
 ### 菜单栏面板

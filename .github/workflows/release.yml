@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # macOS 15 standard hosted runners are Apple Silicon (arm64).
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify arm64 runner
+        run: |
+          set -euo pipefail
+          uname -m
+          test "$(uname -m)" = "arm64"
+
+      - name: Build app
+        run: make app
+
+      - name: Verify arm64-only binary
+        run: |
+          set -euo pipefail
+          ARCHS="$(lipo -archs dist/totp.app/Contents/MacOS/totp)"
+          echo "binary architectures: $ARCHS"
+          test "$ARCHS" = "arm64"
+
+      - name: Package app
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent \
+            dist/totp.app \
+            release/totp-macos-arm64.zip
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "${GITHUB_REF_NAME}" \
+            release/totp-macos-arm64.zip \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file /dev/null
