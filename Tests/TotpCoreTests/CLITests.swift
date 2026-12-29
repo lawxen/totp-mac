@@ -90,7 +90,8 @@ struct CLITests {
             arguments: ["code", "nope", "--data", fileURL.path]
         )
         #expect(missing.exitCode == 1)
-        #expect(missing.standardError.contains("未找到"))
+        #expect(!missing.standardError.isEmpty)
+        #expect(!missing.standardError.contains("JBSWY3DPEHPK3PXP"))
 
         let missingValue = TotpCLI.run(arguments: ["code", "--data"])
         #expect(missingValue.exitCode == 2)

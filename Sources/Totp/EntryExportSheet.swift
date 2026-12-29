@@ -44,7 +44,7 @@ struct EntryExportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("导出验证码")
+                Text(L10n.t("导出验证码"))
                     .font(.system(size: 17, weight: .semibold))
                 Text(entry.subtitleText.isEmpty ? entry.title : "\(entry.title) · \(entry.subtitleText)")
                     .font(.system(size: 11))
@@ -64,13 +64,13 @@ struct EntryExportSheet: View {
                     Spacer()
                 }
             } else {
-                Text("二维码生成失败")
+                Text(L10n.t("二维码生成失败"))
                     .font(.system(size: 12))
                     .foregroundStyle(.red)
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("otpauth 文本")
+                Text(L10n.t("otpauth 文本"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                 Text(uri)
@@ -97,30 +97,30 @@ struct EntryExportSheet: View {
             }
 
             HStack(spacing: 8) {
-                Button("复制文本") {
+                Button(L10n.t("复制文本")) {
                     copyText()
                 }
                 .buttonStyle(.borderedProminent)
 
-                Button("保存文本…") {
+                Button(L10n.t("保存文本…")) {
                     saveText()
                 }
                 .buttonStyle(.bordered)
 
-                Button("保存二维码…") {
+                Button(L10n.t("保存二维码…")) {
                     saveQRCode()
                 }
                 .buttonStyle(.bordered)
 
                 Spacer()
 
-                Button("关闭") {
+                Button(L10n.t("关闭")) {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
             }
 
-            Text("导出内容包含明文密钥，请妥善保管。")
+            Text(L10n.t("导出内容包含明文密钥，请妥善保管。"))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
         }
@@ -133,22 +133,22 @@ struct EntryExportSheet: View {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(uri, forType: .string)
-        showStatus("已复制 otpauth 文本")
+        showStatus(L10n.t("已复制 otpauth 文本"))
     }
 
     private func saveText() {
         guard !uri.isEmpty else { return }
         let panel = NSSavePanel()
-        panel.title = "导出 otpauth 文本"
+        panel.title = L10n.t("导出 otpauth 文本")
         panel.nameFieldStringValue = "\(fileBase).txt"
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try SecureFile.write(Data((uri + "\n").utf8), to: url)
-            showStatus("已保存文本")
+            showStatus(L10n.t("已保存文本"))
         } catch {
-            showStatus("保存失败：\(error.localizedDescription)")
+            showStatus(L10n.f("保存失败：%@", error.localizedDescription))
         }
     }
 
@@ -156,20 +156,20 @@ struct EntryExportSheet: View {
         guard let qrCGImage,
               let data = NSBitmapImageRep(cgImage: qrCGImage)
                 .representation(using: .png, properties: [:]) else {
-            showStatus("二维码生成失败")
+            showStatus(L10n.t("二维码生成失败"))
             return
         }
         let panel = NSSavePanel()
-        panel.title = "导出二维码"
+        panel.title = L10n.t("导出二维码")
         panel.nameFieldStringValue = "\(fileBase)-qr.png"
         panel.allowedContentTypes = [.png]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try SecureFile.write(data, to: url)
-            showStatus("已保存二维码")
+            showStatus(L10n.t("已保存二维码"))
         } catch {
-            showStatus("保存失败：\(error.localizedDescription)")
+            showStatus(L10n.f("保存失败：%@", error.localizedDescription))
         }
     }
 

@@ -13,14 +13,16 @@ public struct CLIOutput: Equatable {
 }
 
 public enum TotpCLI {
-    public static let usage = """
-    用法:
-      totp code [查询] [--data <entries.json>]   输出匹配条目的当前验证码
-      totp list [查询] [--data <entries.json>]   输出匹配条目的名称、账户和验证码
-      totp help                                  显示此帮助
-
-    不提供子命令时启动菜单栏应用。查询会匹配发行方、账户和名称。
-    """
+    public static var usage: String {
+        [
+            L10n.t("用法:"),
+            L10n.t("  totp code [查询] [--data <entries.json>]   输出匹配条目的当前验证码"),
+            L10n.t("  totp list [查询] [--data <entries.json>]   输出匹配条目的名称、账户和验证码"),
+            L10n.t("  totp help                                  显示此帮助"),
+            "",
+            L10n.t("不提供子命令时启动菜单栏应用。查询会匹配发行方、账户和名称。")
+        ].joined(separator: "\n")
+    }
 
     public static func shouldHandle(_ arguments: [String]) -> Bool {
         guard let first = arguments.first else { return false }
@@ -38,7 +40,7 @@ public enum TotpCLI {
         guard command == "code" || command == "list" else {
             return CLIOutput(
                 exitCode: 2,
-                standardError: "未知命令：\(clean(command))\n\n\(usage)\n"
+                standardError: L10n.f("未知命令：%@", clean(command)) + "\n\n\(usage)\n"
             )
         }
 
@@ -50,7 +52,7 @@ public enum TotpCLI {
             let argument = rest[index]
             if argument == "--data" {
                 guard index + 1 < rest.count else {
-                    return CLIOutput(exitCode: 2, standardError: "--data 缺少路径\n")
+                    return CLIOutput(exitCode: 2, standardError: L10n.t("--data 缺少路径") + "\n")
                 }
                 dataPath = rest[index + 1]
                 index += 2
@@ -65,7 +67,10 @@ public enum TotpCLI {
                 return CLIOutput(standardOutput: usage + "\n")
             }
             if argument.hasPrefix("-") {
-                return CLIOutput(exitCode: 2, standardError: "未知选项：\(clean(argument))\n")
+                return CLIOutput(
+                    exitCode: 2,
+                    standardError: L10n.f("未知选项：%@", clean(argument)) + "\n"
+                )
             }
             queryParts.append(argument)
             index += 1
@@ -78,9 +83,9 @@ public enum TotpCLI {
         if entries.isEmpty {
             return CLIOutput(
                 exitCode: 1,
-                standardError: query.isEmpty
-                    ? "尚无验证码，请先在管理窗口中添加或导入。\n"
-                    : "未找到匹配「\(clean(query))」的验证码。\n"
+                standardError: (query.isEmpty
+                    ? L10n.t("尚无验证码，请先在管理窗口中添加或导入。")
+                    : L10n.f("未找到匹配「%@」的验证码。", clean(query))) + "\n"
             )
         }
 
@@ -102,7 +107,8 @@ public enum TotpCLI {
                     .joined(separator: "\n  - ")
                 return CLIOutput(
                     exitCode: 1,
-                    standardError: "匹配到多个验证码，请指定更精确的名称：\n  - \(candidates)\n"
+                    standardError: L10n.t("匹配到多个验证码，请指定更精确的名称：")
+                        + "\n  - \(candidates)\n"
                 )
             }
             return codeOutput(for: entries[0], now: now)
@@ -131,7 +137,7 @@ public enum TotpCLI {
         guard let result = entry.code(at: now) else {
             return CLIOutput(
                 exitCode: 1,
-                standardError: "「\(clean(entry.title))」的密钥无效。\n"
+                standardError: L10n.f("「%@」的密钥无效。", clean(entry.title)) + "\n"
             )
         }
         return CLIOutput(standardOutput: result.code + "\n")

@@ -25,15 +25,15 @@ public enum TOTPError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .invalidSecret:
-            return "密钥不是有效的 Base32 字符串"
+            return L10n.t("密钥不是有效的 Base32 字符串")
         case .secretTooShort:
-            return "密钥太短，至少需要 8 字节"
+            return L10n.t("密钥太短，至少需要 8 字节")
         case .unsupportedAlgorithm(let algorithm):
-            return "不支持的算法 \(algorithm)"
+            return L10n.f("不支持的算法 %@", algorithm)
         case .invalidDigits:
-            return "位数必须在 4 到 10 之间"
+            return L10n.t("位数必须在 4 到 10 之间")
         case .invalidPeriod:
-            return "周期必须在 5 到 300 秒之间"
+            return L10n.t("周期必须在 5 到 300 秒之间")
         }
     }
 }

@@ -22,7 +22,7 @@ struct EditEntrySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("编辑验证码")
+            Text(L10n.t("编辑验证码"))
                 .font(.system(size: 17, weight: .semibold))
             Text(entry.metadataText)
                 .font(.system(size: 11))
@@ -31,7 +31,7 @@ struct EditEntrySheet: View {
                 .padding(.bottom, 18)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("发行方")
+                Text(L10n.t("发行方"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                 TextField("GitHub", text: $issuer)
@@ -41,14 +41,14 @@ struct EditEntrySheet: View {
             .padding(.bottom, 12)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("账户")
+                Text(L10n.t("账户"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                 TextField("you@example.com", text: $account)
                     .textFieldStyle(.roundedBorder)
             }
 
-            Text("密钥、算法、位数和周期不会随名称修改。")
+            Text(L10n.t("密钥、算法、位数和周期不会随名称修改。"))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .padding(.top, 10)
@@ -62,11 +62,11 @@ struct EditEntrySheet: View {
 
             HStack {
                 Spacer()
-                Button("取消") {
+                Button(L10n.t("取消")) {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
-                Button("保存") {
+                Button(L10n.t("保存")) {
                     save()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -87,7 +87,7 @@ struct EditEntrySheet: View {
         errorMessage = nil
         do {
             try store.update(id: entry.id, issuer: issuer, account: account)
-            onSaved("已保存")
+            onSaved(L10n.t("已保存"))
             dismiss()
         } catch {
             errorMessage = error.localizedDescription

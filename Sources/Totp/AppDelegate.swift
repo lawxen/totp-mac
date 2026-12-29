@@ -21,10 +21,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var popover: NSPopover?
     private var manageWindow: NSWindow?
     private var lastPopoverClose: TimeInterval = 0
+    private var lastLanguage = L10n.effectiveLanguage
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMainMenu()
         buildStatusItem()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(defaultsDidChange),
+            name: UserDefaults.didChangeNotification,
+            object: nil
+        )
 
         let arguments = CommandLine.arguments
         let environment = ProcessInfo.processInfo.environment
@@ -55,16 +62,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     // MARK: - Status item
 
-    private func buildStatusItem() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func defaultsDidChange() {
+        let language = L10n.effectiveLanguage
+        guard language != lastLanguage else { return }
+        lastLanguage = language
+        updateLocalizedChrome()
+    }
+
+    private func updateLocalizedChrome() {
+        let title = L10n.t("totp 验证码")
         let image = NSImage(
             systemSymbolName: "lock.shield",
-            accessibilityDescription: "totp 验证码"
+            accessibilityDescription: title
+        )
+        image?.isTemplate = true
+        statusItem?.button?.image = image
+        statusItem?.button?.toolTip = title
+        buildMainMenu()
+    }
+
+    private func buildStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        let title = L10n.t("totp 验证码")
+        let image = NSImage(
+            systemSymbolName: "lock.shield",
+            accessibilityDescription: title
         )
         image?.isTemplate = true
         item.button?.image = image
         item.button?.imagePosition = .imageOnly
-        item.button?.toolTip = "totp 验证码"
+        item.button?.toolTip = title
         item.button?.target = self
         item.button?.action = #selector(statusItemClicked(_:))
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -95,12 +126,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private func showStatusMenu(with event: NSEvent) {
         let menu = NSMenu()
-        addMenuItem(to: menu, title: "打开管理窗口", action: #selector(openManageFromMenu(_:)), key: "")
-        addMenuItem(to: menu, title: "快捷面板", action: #selector(openQuickFromMenu(_:)), key: "")
+        addMenuItem(
+            to: menu,
+            title: L10n.t("打开管理窗口"),
+            action: #selector(openManageFromMenu(_:)),
+            key: ""
+        )
+        addMenuItem(
+            to: menu,
+            title: L10n.t("快捷面板"),
+            action: #selector(openQuickFromMenu(_:)),
+            key: ""
+        )
         menu.addItem(.separator())
-        addMenuItem(to: menu, title: "打开数据文件夹", action: #selector(openDataFolderFromMenu(_:)), key: "")
+        addMenuItem(
+            to: menu,
+            title: L10n.t("打开数据文件夹"),
+            action: #selector(openDataFolderFromMenu(_:)),
+            key: ""
+        )
         menu.addItem(.separator())
-        addMenuItem(to: menu, title: "退出 totp", action: #selector(quitFromMenu(_:)), key: "q")
+        addMenuItem(
+            to: menu,
+            title: L10n.t("退出 totp"),
+            action: #selector(quitFromMenu(_:)),
+            key: "q"
+        )
         if let button = statusItem?.button {
             NSMenu.popUpContextMenu(menu, with: event, for: button)
         }
@@ -256,13 +307,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
         appMenu.addItem(NSMenuItem(
-            title: "关于 totp",
+            title: L10n.t("关于 totp"),
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
             keyEquivalent: ""
         ))
         appMenu.addItem(.separator())
         let manageItem = NSMenuItem(
-            title: "打开管理窗口",
+            title: L10n.t("打开管理窗口"),
             action: #selector(openManageFromMenu(_:)),
             keyEquivalent: "o"
         )
@@ -270,39 +321,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         appMenu.addItem(manageItem)
         appMenu.addItem(.separator())
         appMenu.addItem(NSMenuItem(
-            title: "隐藏 totp",
+            title: L10n.t("隐藏 totp"),
             action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h"
         ))
         appMenu.addItem(NSMenuItem(
-            title: "退出 totp",
+            title: L10n.t("退出 totp"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         ))
 
         let editItem = NSMenuItem()
-        let editMenu = NSMenu(title: "编辑")
+        let editMenu = NSMenu(title: L10n.t("编辑"))
         editItem.submenu = editMenu
         mainMenu.addItem(editItem)
-        editMenu.addItem(NSMenuItem(title: "撤销", action: Selector(("undo:")), keyEquivalent: "z"))
-        editMenu.addItem(NSMenuItem(title: "重做", action: Selector(("redo:")), keyEquivalent: "Z"))
+        editMenu.addItem(NSMenuItem(title: L10n.t("撤销"), action: Selector(("undo:")), keyEquivalent: "z"))
+        editMenu.addItem(NSMenuItem(title: L10n.t("重做"), action: Selector(("redo:")), keyEquivalent: "Z"))
         editMenu.addItem(.separator())
-        editMenu.addItem(NSMenuItem(title: "剪切", action: Selector(("cut:")), keyEquivalent: "x"))
-        editMenu.addItem(NSMenuItem(title: "复制", action: Selector(("copy:")), keyEquivalent: "c"))
-        editMenu.addItem(NSMenuItem(title: "粘贴", action: Selector(("paste:")), keyEquivalent: "v"))
-        editMenu.addItem(NSMenuItem(title: "全选", action: Selector(("selectAll:")), keyEquivalent: "a"))
+        editMenu.addItem(NSMenuItem(title: L10n.t("剪切"), action: Selector(("cut:")), keyEquivalent: "x"))
+        editMenu.addItem(NSMenuItem(title: L10n.t("复制"), action: Selector(("copy:")), keyEquivalent: "c"))
+        editMenu.addItem(NSMenuItem(title: L10n.t("粘贴"), action: Selector(("paste:")), keyEquivalent: "v"))
+        editMenu.addItem(NSMenuItem(title: L10n.t("全选"), action: Selector(("selectAll:")), keyEquivalent: "a"))
 
         let windowItem = NSMenuItem()
-        let windowMenu = NSMenu(title: "窗口")
+        let windowMenu = NSMenu(title: L10n.t("窗口"))
         windowItem.submenu = windowMenu
         mainMenu.addItem(windowItem)
         windowMenu.addItem(NSMenuItem(
-            title: "关闭",
+            title: L10n.t("关闭"),
             action: #selector(NSWindow.performClose(_:)),
             keyEquivalent: "w"
         ))
         windowMenu.addItem(NSMenuItem(
-            title: "最小化",
+            title: L10n.t("最小化"),
             action: #selector(NSWindow.performMiniaturize(_:)),
             keyEquivalent: "m"
         ))

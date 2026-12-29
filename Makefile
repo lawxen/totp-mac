@@ -32,6 +32,7 @@ app: build
 	strip -x $(BIN) 2>/dev/null || true
 	cp build/Info.plist $(APP)/Contents/Info.plist
 	cp $(ICON) $(APP)/Contents/Resources/totp.icns
+	cp -R resources/*.lproj $(APP)/Contents/Resources/
 	xattr -cr $(APP) 2>/dev/null || true
 	codesign --force --sign - --timestamp=none $(APP)
 	@echo "Built $(APP)"

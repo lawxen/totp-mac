@@ -79,7 +79,7 @@ struct TOTPCodeDisplay: View {
     var body: some View {
         let result = generator.result(at: clock.now)
         VStack(alignment: .trailing, spacing: 6) {
-            Text(copied ? "已复制" : (result.map { TOTP.format($0.code) } ?? "------"))
+            Text(copied ? L10n.t("已复制") : (result.map { TOTP.format($0.code) } ?? "------"))
                 .font(.system(size: fontSize, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(copied ? Color.green : Color.primary)

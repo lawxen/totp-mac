@@ -18,6 +18,7 @@
 - **导出**：管理窗口点「导出」，把全部验证码保存为 `.txt` 文件，每行一个 `otpauth://totp/...` 链接，可导入其他认证器或重新导入本应用。
 - **单条导出**：每行右侧的导出按钮可预览二维码，保存为 PNG，或复制/保存该条目的 `otpauth://` 文本。
 - 支持 SHA1 / SHA256 / SHA512、6 位 / 8 位验证码、自定义周期。
+- 界面默认跟随系统语言，可在管理窗口右上角 `⋯` → 语言中切换为中文或 English。
 - 验证码每秒刷新，快捷面板和管理窗口都显示剩余秒数；剩余 ≤ 5 秒时倒计时变橙。
 - 数据只写入本机 Application Support，权限 `0600`。
 
@@ -153,10 +154,11 @@ totp help
 ## 项目结构
 
 ```
-Sources/TotpCore/      TOTP、Base32、导入解析、二维码图片识别、存储
+Sources/TotpCore/      TOTP、Base32、导入解析、二维码图片识别、存储、本地化
 Sources/Totp/          AppKit 菜单栏 / 弹窗 / 管理窗口 / SwiftUI 界面
 Tests/TotpCoreTests/   Swift Testing 单元测试
 tools/icon.icns            预生成的应用图标（单张 256px，直接使用）
+resources/en.lproj/        英文 InfoPlist.strings（摄像头权限说明）
 build/Info.plist           App bundle 配置
 Makefile                   构建、打包、签名、测试
 ```

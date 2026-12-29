@@ -8,9 +8,9 @@ public enum StoreError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .duplicate:
-            return "已存在相同的验证码"
+            return L10n.t("已存在相同的验证码")
         case .notFound:
-            return "验证码不存在"
+            return L10n.t("验证码不存在")
         }
     }
 }
@@ -240,7 +240,7 @@ public final class EntryStore: ObservableObject {
                 period: entry.period
             ) else {
                 skipped += 1
-                errors.append("「\(entry.title)」密钥无效，已跳过")
+                errors.append(L10n.f("「%@」密钥无效，已跳过", entry.title))
                 continue
             }
             let duplicateKey = entry.duplicateKey

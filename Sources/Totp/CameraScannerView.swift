@@ -29,14 +29,14 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureVideoDataOu
                     if granted {
                         self.configureAndStart()
                     } else {
-                        self.status = "未获得摄像头权限，请在系统设置中允许 totp 使用摄像头。"
+                        self.status = L10n.t("未获得摄像头权限，请在系统设置中允许 totp 使用摄像头。")
                     }
                 }
             }
         case .denied, .restricted:
-            status = "未获得摄像头权限，请在系统设置中允许 totp 使用摄像头。"
+            status = L10n.t("未获得摄像头权限，请在系统设置中允许 totp 使用摄像头。")
         @unknown default:
-            status = "无法访问摄像头。"
+            status = L10n.t("无法访问摄像头。")
         }
     }
 
@@ -50,7 +50,7 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureVideoDataOu
                       let input = try? AVCaptureDeviceInput(device: device),
                       self.session.canAddInput(input) else {
                     self.session.commitConfiguration()
-                    self.publishStatus("未检测到可用的摄像头。")
+                    self.publishStatus(L10n.t("未检测到可用的摄像头。"))
                     return
                 }
                 self.session.addInput(input)
@@ -59,7 +59,7 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureVideoDataOu
                 output.alwaysDiscardsLateVideoFrames = true
                 guard self.session.canAddOutput(output) else {
                     self.session.commitConfiguration()
-                    self.publishStatus("无法启用摄像头图像捕获。")
+                    self.publishStatus(L10n.t("无法启用摄像头图像捕获。"))
                     return
                 }
                 self.session.addOutput(output)
@@ -118,9 +118,9 @@ struct CameraScannerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("摄像头扫码")
+            Text(L10n.t("摄像头扫码"))
                 .font(.system(size: 17, weight: .semibold))
-            Text("将二维码放入画面中，识别后会自动导入。")
+            Text(L10n.t("将二维码放入画面中，识别后会自动导入。"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
@@ -142,7 +142,7 @@ struct CameraScannerView: View {
 
             HStack {
                 Spacer()
-                Button("关闭", action: onCancel)
+                Button(L10n.t("关闭"), action: onCancel)
                     .keyboardShortcut(.cancelAction)
             }
         }

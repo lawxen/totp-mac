@@ -73,7 +73,7 @@ public struct Entry: Codable, Identifiable, Equatable {
         let trimmedIssuer = issuer.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedIssuer.isEmpty { return trimmedIssuer }
         let trimmedAccount = account.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmedAccount.isEmpty ? "未命名验证码" : trimmedAccount
+        return trimmedAccount.isEmpty ? L10n.t("未命名验证码") : trimmedAccount
     }
 
     public var subtitleText: String {
@@ -83,7 +83,7 @@ public struct Entry: Codable, Identifiable, Equatable {
     }
 
     public var metadataText: String {
-        "\(algorithm) · \(digits) 位 · \(period) 秒"
+        L10n.f("%@ · %@ 位 · %@ 秒", algorithm, String(digits), String(period))
     }
 
     public var duplicateKey: String {

@@ -11,6 +11,8 @@ struct QuickPanelView: View {
 
     @AppStorage(AppSettings.quickPanelLimitKey)
     private var quickPanelLimit = AppSettings.defaultQuickPanelLimit
+    @AppStorage(L10n.settingKey)
+    private var appLanguage = AppLanguage.system.rawValue
     // Plain @State, not @StateObject: the panel itself must not be
     // invalidated every second (that would dismiss the footer count menu
     // while the user is choosing a value). Only TOTPCodeDisplay subscribes.
@@ -40,6 +42,7 @@ struct QuickPanelView: View {
     }
 
     var body: some View {
+        let _ = appLanguage
         let entries = filteredEntries
         return VStack(spacing: 0) {
             header
@@ -74,7 +77,7 @@ struct QuickPanelView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            SearchField(text: $query, placeholder: "搜索验证码", autofocus: true)
+            SearchField(text: $query, placeholder: L10n.t("搜索验证码"), autofocus: true)
             Button(action: onOpenManage) {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 12, weight: .medium))
@@ -87,7 +90,7 @@ struct QuickPanelView: View {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(Color.primary.opacity(0.055))
             )
-            .help("管理全部验证码")
+            .help(L10n.t("管理全部验证码"))
         }
         .padding(.horizontal, 12)
         .frame(height: 50)
@@ -103,7 +106,7 @@ struct QuickPanelView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 24, weight: .light))
                     .foregroundStyle(.tertiary)
-                Text("未找到匹配的验证码")
+                Text(L10n.t("未找到匹配的验证码"))
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -134,12 +137,12 @@ struct QuickPanelView: View {
         VStack(spacing: 10) {
             Spacer()
             AppGlyph(size: 30)
-            Text("还没有验证码")
+            Text(L10n.t("还没有验证码"))
                 .font(.system(size: 14, weight: .semibold))
-            Text("在管理窗口中导入或手动添加")
+            Text(L10n.t("在管理窗口中导入或手动添加"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
-            Button("打开管理窗口", action: onOpenManage)
+            Button(L10n.t("打开管理窗口"), action: onOpenManage)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
                 .padding(.top, 4)
@@ -151,7 +154,7 @@ struct QuickPanelView: View {
     private func footer(_ entries: [Entry]) -> some View {
         HStack(spacing: 5) {
             if store.entries.isEmpty {
-                Text("数据仅保存在本机")
+                Text(L10n.t("数据仅保存在本机"))
             } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Menu {
                     ForEach(AppSettings.quickPanelLimitOptions, id: \.self) { count in
@@ -159,15 +162,15 @@ struct QuickPanelView: View {
                             quickPanelLimit = count
                         } label: {
                             if effectiveLimit == count {
-                                Label("\(count) 个", systemImage: "checkmark")
+                                Label(L10n.f("%@ 个", String(count)), systemImage: "checkmark")
                             } else {
-                                Text("\(count) 个")
+                                Text(L10n.f("%@ 个", String(count)))
                             }
                         }
                     }
                 } label: {
                     HStack(spacing: 3) {
-                        Text("最近使用 · \(entries.count) 个")
+                        Text(L10n.f("最近使用 · %@ 个", String(entries.count)))
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 7, weight: .bold))
                     }
@@ -176,13 +179,13 @@ struct QuickPanelView: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("调整快捷面板显示数量（5–30）")
+                .help(L10n.t("调整快捷面板显示数量（5–30）"))
             } else {
-                Text("搜索结果 · \(entries.count) 个")
+                Text(L10n.f("搜索结果 · %@ 个", String(entries.count)))
             }
             Spacer()
             if !store.entries.isEmpty {
-                Button("管理全部验证", action: onOpenManage)
+                Button(L10n.t("管理全部验证"), action: onOpenManage)
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
             }
@@ -251,7 +254,7 @@ private struct QuickRow: View {
         .background(hovering ? Color.primary.opacity(0.045) : Color.clear)
         .onHover { hovering = $0 }
         .onTapGesture(perform: onCopy)
-        .help("点击复制验证码")
+        .help(L10n.t("点击复制验证码"))
         .animation(.easeOut(duration: 0.15), value: copied)
     }
 }

@@ -57,11 +57,11 @@ private enum ProtoError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .truncated:
-            return "数据不完整"
+            return L10n.t("数据不完整")
         case .invalidField:
-            return "字段编号无效"
+            return L10n.t("字段编号无效")
         case .unsupportedWire(let wire):
-            return "不支持的字段编码 \(wire)"
+            return L10n.f("不支持的字段编码 %@", String(wire))
         }
     }
 }
@@ -70,7 +70,7 @@ public enum ImportParser {
     public static func parse(_ text: String) -> ParsedImport {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            return ParsedImport(errors: ["内容为空"])
+            return ParsedImport(errors: [L10n.t("内容为空")])
         }
 
         var entries: [ParsedEntry] = []
@@ -117,7 +117,7 @@ public enum ImportParser {
         }
 
         if entries.isEmpty && skipped == 0 && errors.isEmpty {
-            errors.append("没有发现可导入的验证码")
+            errors.append(L10n.t("没有发现可导入的验证码"))
         }
         return ParsedImport(
             entries: entries,
@@ -153,17 +153,17 @@ public enum ImportParser {
         if let secret = validatedSecret(token), secret.count >= 16 {
             return ([ParsedEntry(secret: secret)], 0, [])
         }
-        return ([], 0, ["无法识别的输入（\(token.count) 个字符）"])
+        return ([], 0, [L10n.f("无法识别的输入（%@ 个字符）", String(token.count))])
     }
 
     private static func parseOTPAuth(_ raw: String) throws -> ParsedEntry {
         guard let components = URLComponents(string: raw),
               components.scheme?.lowercased() == "otpauth" else {
-            throw ImportFailure(message: "otpauth 链接格式错误")
+            throw ImportFailure(message: L10n.t("otpauth 链接格式错误"))
         }
         let type = (components.host ?? "").lowercased()
         guard type == "totp" else {
-            throw ImportFailure(message: "暂不支持 \(type.uppercased())，只支持 TOTP")
+            throw ImportFailure(message: L10n.f("暂不支持 %@，只支持 TOTP", type.uppercased()))
         }
 
         var query: [String: String] = [:]
@@ -173,7 +173,7 @@ public enum ImportParser {
 
         guard let rawSecret = query["secret"],
               let secret = validatedSecret(rawSecret) else {
-            throw ImportFailure(message: "链接中缺少有效的 secret")
+            throw ImportFailure(message: L10n.t("链接中缺少有效的 secret"))
         }
 
         var issuer = (query["issuer"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -198,7 +198,7 @@ public enum ImportParser {
         if let rawAlgorithm = query["algorithm"],
            !rawAlgorithm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             guard let normalized = TOTP.normalizeAlgorithm(rawAlgorithm) else {
-                throw ImportFailure(message: "不支持的算法 \(rawAlgorithm)")
+                throw ImportFailure(message: L10n.f("不支持的算法 %@", rawAlgorithm))
             }
             algorithm = normalized
         }
@@ -206,7 +206,7 @@ public enum ImportParser {
         var digits = 6
         if let rawDigits = query["digits"], !rawDigits.isEmpty {
             guard let value = Int(rawDigits), (4 ... 10).contains(value) else {
-                throw ImportFailure(message: "无效的位数 \(rawDigits)")
+                throw ImportFailure(message: L10n.f("无效的位数 %@", rawDigits))
             }
             digits = value
         }
@@ -214,7 +214,7 @@ public enum ImportParser {
         var period = 30
         if let rawPeriod = query["period"], !rawPeriod.isEmpty {
             guard let value = Int(rawPeriod), (5 ... 300).contains(value) else {
-                throw ImportFailure(message: "无效的周期 \(rawPeriod)")
+                throw ImportFailure(message: L10n.f("无效的周期 %@", rawPeriod))
             }
             period = value
         }
@@ -231,15 +231,15 @@ public enum ImportParser {
 
     private static func parseMigration(_ raw: String) -> (entries: [ParsedEntry], skipped: Int, errors: [String]) {
         guard let components = URLComponents(string: raw) else {
-            return ([], 0, ["Google Authenticator 导出链接格式错误"])
+            return ([], 0, [L10n.t("Google Authenticator 导出链接格式错误")])
         }
         let dataString = (components.queryItems ?? [])
             .first(where: { $0.name.lowercased() == "data" })?.value
         guard let dataString, !dataString.isEmpty else {
-            return ([], 0, ["导出链接中缺少 data 参数"])
+            return ([], 0, [L10n.t("导出链接中缺少 data 参数")])
         }
         guard let payload = decodeBase64Loose(dataString) else {
-            return ([], 0, ["二维码数据不是有效的 Base64"])
+            return ([], 0, [L10n.t("二维码数据不是有效的 Base64")])
         }
         return parseMigrationPayload(Array(payload))
     }
@@ -257,11 +257,11 @@ public enum ImportParser {
                 errors.append(contentsOf: result.errors)
             }
         } catch {
-            errors.append("导出数据解析失败：\(error.localizedDescription)")
+            errors.append(L10n.f("导出数据解析失败：%@", error.localizedDescription))
             return ([], 0, errors)
         }
         if entries.isEmpty && skipped == 0 && errors.isEmpty {
-            errors.append("导出数据中没有验证码")
+            errors.append(L10n.t("导出数据中没有验证码"))
         }
         return (entries, skipped, errors)
     }
@@ -294,7 +294,7 @@ public enum ImportParser {
                 }
             }
         } catch {
-            return ([], 0, ["验证码条目解析失败：\(error.localizedDescription)"])
+            return ([], 0, [L10n.f("验证码条目解析失败：%@", error.localizedDescription)])
         }
 
         let displayName = fallbackName(
@@ -304,10 +304,10 @@ public enum ImportParser {
         )
 
         guard !secretBytes.isEmpty else {
-            return ([], 0, ["「\(displayName)」缺少密钥，已跳过"])
+            return ([], 0, [L10n.f("「%@」缺少密钥，已跳过", displayName)])
         }
         if typeValue == 1 {
-            return ([], 1, ["「\(displayName)」是 HOTP，暂不支持，已跳过"])
+            return ([], 1, [L10n.f("「%@」是 HOTP，暂不支持，已跳过", displayName)])
         }
 
         var algorithm = "SHA1"
@@ -317,7 +317,7 @@ public enum ImportParser {
         case 3:
             algorithm = "SHA512"
         case 4:
-            return ([], 1, ["「\(displayName)」使用 MD5，暂不支持，已跳过"])
+            return ([], 1, [L10n.f("「%@」使用 MD5，暂不支持，已跳过", displayName)])
         default:
             algorithm = "SHA1"
         }
@@ -367,7 +367,7 @@ public enum ImportParser {
 
     private static func fallbackName(_ value: String) -> String {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "未命名" : trimmed
+        return trimmed.isEmpty ? L10n.t("未命名") : trimmed
     }
 
     private static func decodeBase64Loose(_ raw: String) -> Data? {

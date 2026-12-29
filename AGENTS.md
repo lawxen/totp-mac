@@ -16,7 +16,7 @@
 make app       # 生成 dist/totp.app（release + 图标 + ad-hoc 签名）
 make run       # 构建并打开
 make install   # 安装到 ~/Applications
-make test      # 运行全部核心测试（当前 45 项，7 个 suite）
+make test      # 运行全部核心测试（当前 47 项，8 个 suite）
 make clean     # 清理 .build、dist、生成图标
 
 open dist/totp.app
@@ -68,6 +68,7 @@ Sources/TotpCore/
   QRCodeImage.swift   单条导出用的二维码生成
   ImageQRDecoder.swift 图片二维码识别（CIDetector）
   TotpCLI.swift       命令行 code/list/help 实现（纯逻辑，可测试）
+  L10n.swift          中英文本地化表与语言解析（跟随系统/中文/英文）
 
 Sources/Totp/
   main.swift          NSApplication 入口（accessory）
@@ -85,6 +86,7 @@ Sources/Totp/
 Tests/TotpCoreTests/  Swift Testing 测试
 .github/workflows/release.yml  tag 触发的 arm64 Release
 tools/icon.icns       预生成的应用图标（单张 256px；直接拷贝进 bundle）
+resources/en.lproj/   英文 InfoPlist.strings（摄像头权限说明）
 build/Info.plist      App bundle 配置（已提交）
 docs/                 README 截图（已提交）
 ```
@@ -148,7 +150,7 @@ docs/                 README 截图（已提交）
 
 ### UI 约定
 
-- 面向用户的文案使用中文。
+- 面向用户的文案通过 `L10n.t` / `L10n.f` 取词，默认跟随系统语言（中文/英文，其他语言回退英文）；设置保存在 UserDefaults `appLanguage`（`system`/`zh`/`en`），入口在管理窗口 `⋯` → 语言。新增文案必须同时补充 `L10n.swift` 的英文翻译，不要引入资源 bundle。
 - 使用系统颜色、系统字体和 SF Symbols，自动适配深色模式。
 - 应用是 accessory/`LSUIElement`，不要加 Dock 图标或主窗口。
 - 应用名保持小写 `totp`；文档里协议名用大写 TOTP。
@@ -177,7 +179,7 @@ docs/                 README 截图（已提交）
 
 ## 验收清单
 
-1. `make test` 全部通过（当前 45 项，7 个 suite）。
+1. `make test` 全部通过（当前 47 项，8 个 suite）。
 2. `make app` 成功并完成 ad-hoc 签名。
 3. 手动冒烟：菜单栏图标 → 快捷面板搜索/复制；管理窗口添加/删除/复制；从图片导入二维码；全量导出与单条二维码/文本导出后再导入。
 4. 数据相关改动：确认目录 `0700`、文件 `0600`，旧数据迁移仍可用。
