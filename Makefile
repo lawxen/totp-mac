@@ -26,6 +26,7 @@ build:
 
 app: build
 	rm -rf $(APP)
+	mkdir -p dist
 	touch dist/.metadata_never_index
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp .build/release/totp $(BIN)
