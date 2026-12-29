@@ -93,7 +93,7 @@ docs/                 README 截图（已提交）
 
 ### 命令行
 
-- 同一个可执行文件：`totp code [查询] [--data <path>]`、`totp list [查询] [--data <path>]`、`totp help`；无子命令时仍启动菜单栏应用。
+- 同一个可执行文件：`totp code [查询] [--data <path>]`、`totp list [查询] [--data <path>]`、`totp help`；终端里无参数运行 `totp` 显示帮助，Finder/`open` 无参数启动仍进入菜单栏应用。
 - CLI 在创建 `NSApplication` 前直接退出，不初始化 UI；支持 `TOTP_DATA_PATH`，不要额外拆一个可执行文件（避免增加体积）。
 - CLI 输出验证码但不输出 secret；测试只用临时 `--data` 文件。
 

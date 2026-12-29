@@ -101,6 +101,10 @@ struct CLITests {
         let help = TotpCLI.run(arguments: ["help"])
         #expect(help.exitCode == 0)
         #expect(help.standardOutput.contains("totp code"))
+
+        let defaultHelp = TotpCLI.run(arguments: [])
+        #expect(defaultHelp.exitCode == 0)
+        #expect(defaultHelp.standardOutput.contains("totp code"))
     }
 
     private func makeStore() throws -> (EntryStore, URL, URL) {
