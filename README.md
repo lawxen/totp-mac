@@ -136,7 +136,7 @@ JBSW Y3DP EHPK 3PXP
 Sources/TotpCore/      TOTP、Base32、导入解析、二维码图片识别、存储
 Sources/Totp/          AppKit 菜单栏 / 弹窗 / 管理窗口 / SwiftUI 界面
 Tests/TotpCoreTests/   Swift Testing 单元测试
-tools/IconGen.swift        生成应用图标
+tools/icon.icns            预生成的应用图标（单张 256px，直接使用）
 build/Info.plist           App bundle 配置
 Makefile                   构建、打包、签名、测试
 ```

@@ -82,7 +82,7 @@ Sources/Totp/
 
 Tests/TotpCoreTests/  Swift Testing 测试
 .github/workflows/release.yml  tag 触发的 arm64 Release
-tools/IconGen.swift   生成应用图标
+tools/icon.icns       预生成的应用图标（单张 256px；直接拷贝进 bundle）
 build/Info.plist      App bundle 配置（已提交）
 docs/                 README 截图（已提交）
 ```
@@ -161,7 +161,7 @@ docs/                 README 截图（已提交）
 - 保持 JSON schema（`version: 1`、`entries`）和 `Entry` 字段兼容；旧 Kelpfish 数据依赖这个格式。
 - 保持 otpauth 导入/导出字段和百分号编码行为；相关测试在 `OTPAuthURITests`。
 - 修改 UI 时同步更新 README 和 `docs/` 截图；截图使用临时演示数据。
-- 不要提交 `.build/`、`dist/`、`build/totp.icns`、`build/totp.iconset/`、`build/icon-1024.png`；`build/Info.plist` 需要提交。
+- 不要提交 `.build/`、`dist/`、`build/totp.icns`、`build/totp.iconset/`；`build/Info.plist` 需要提交。
 - Git：仅在用户明确要求时 commit/push；提交到当前分支，不新建/切换分支，不使用 `--force`，不 amend 已推送的提交，不提交密钥或用户数据。
 
 ## 验收清单
