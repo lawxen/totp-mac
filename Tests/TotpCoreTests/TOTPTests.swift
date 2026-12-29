@@ -74,6 +74,46 @@ struct TOTPTests {
         #expect(TOTP.format("12345678") == "1234 5678")
     }
 
+    @Test func codeCacheKeepsCodeStableWithinPeriod() throws {
+        let entry = Entry(secret: "JBSWY3DPEHPK3PXP", digits: 6, period: 30)
+        let cache = TOTPCodeCache(entry: entry)
+        #expect(cache.isValid)
+
+        let first = try #require(cache.result(at: Date(timeIntervalSince1970: 30)))
+        let second = try #require(cache.result(at: Date(timeIntervalSince1970: 35)))
+        #expect(first.code == second.code)
+        #expect(first.remaining == 30)
+        #expect(second.remaining == 25)
+
+        let nextWindow = try #require(cache.result(at: Date(timeIntervalSince1970: 60)))
+        #expect(nextWindow.remaining == 30)
+
+        let direct = try TOTPKey(secret: entry.secret).generate(
+            at: Date(timeIntervalSince1970: 35)
+        )
+        #expect(direct.code == second.code)
+    }
+
+    @Test func negativeDatesClampToEpoch() throws {
+        let key = try TOTPKey(secret: "JBSWY3DPEHPK3PXP")
+        let atZero = key.generate(at: Date(timeIntervalSince1970: 0))
+        let negative = key.generate(at: Date(timeIntervalSince1970: -5))
+        #expect(negative.code == atZero.code)
+        #expect(negative.remaining == key.period)
+    }
+
+    @Test func cacheRejectsInvalidSecret() {
+        let cache = TOTPCodeCache(entry: Entry(secret: "not base32!"))
+        #expect(!cache.isValid)
+        #expect(cache.result(at: Date()) == nil)
+    }
+
+    @Test func base32PaddingAndInvalidCharacters() {
+        let expected = Data([0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x21, 0xDE, 0xAD, 0xBE, 0xEF])
+        #expect(Base32.decode("JBSWY3DPEHPK3PXP======") == expected)
+        #expect(Base32.decode("JBSWY3DPEHPK3PX1") == nil)
+    }
+
     @Test func invalidInputs() {
         #expect(throws: TOTPError.self) {
             try TOTP.generate(secret: "not base32 at all!", digits: 6)

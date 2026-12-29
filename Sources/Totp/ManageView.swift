@@ -8,6 +8,7 @@ struct ManageView: View {
 
     @AppStorage(AppSettings.quickPanelLimitKey)
     private var quickPanelLimit = AppSettings.defaultQuickPanelLimit
+    @StateObject private var clock = SecondClock()
     @State private var query = ""
     @State private var activeSheet: ActiveSheet?
     @State private var deleteEntry: Entry?
@@ -30,21 +31,18 @@ struct ManageView: View {
         }
     }
 
+    private static func manageOrder(_ left: Entry, _ right: Entry) -> Bool {
+        let order = left.title.localizedStandardCompare(right.title)
+        if order == .orderedSame {
+            return left.account.localizedStandardCompare(right.account) == .orderedAscending
+        }
+        return order == .orderedAscending
+    }
+
     private var filteredEntries: [Entry] {
-        let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let filtered = store.entries.filter { entry in
-            value.isEmpty
-                || entry.issuer.localizedCaseInsensitiveContains(value)
-                || entry.account.localizedCaseInsensitiveContains(value)
-                || entry.title.localizedCaseInsensitiveContains(value)
-        }
-        return filtered.sorted { left, right in
-            let order = left.title.localizedStandardCompare(right.title)
-            if order == .orderedSame {
-                return left.account.localizedStandardCompare(right.account) == .orderedAscending
-            }
-            return order == .orderedAscending
-        }
+        store.entries
+            .filter { $0.matches(query) }
+            .sorted(by: Self.manageOrder)
     }
 
     var body: some View {
@@ -65,6 +63,12 @@ struct ManageView: View {
         }
         .frame(minWidth: 860, minHeight: 540)
         .background(Color(nsColor: .windowBackgroundColor))
+        .onAppear {
+            clock.start()
+        }
+        .onDisappear {
+            clock.stop()
+        }
         .sheet(item: $activeSheet, onDismiss: { activeSheet = nil }) { sheet in
             switch sheet {
             case .add:
@@ -161,10 +165,7 @@ struct ManageView: View {
                 }
                 Divider()
                 Button("打开数据文件夹") {
-                    try? FileManager.default.createDirectory(
-                        at: store.dataDirectory,
-                        withIntermediateDirectories: true
-                    )
+                    store.ensureDataDirectory()
                     NSWorkspace.shared.open(store.dataDirectory)
                 }
                 Divider()
@@ -207,6 +208,7 @@ struct ManageView: View {
                     ForEach(entries) { entry in
                         ManageRow(
                             entry: entry,
+                            clock: clock,
                             onCopy: { copy(entry) },
                             onExport: { activeSheet = .export(entry) },
                             onEdit: { activeSheet = .edit(entry) },
@@ -268,13 +270,7 @@ struct ManageView: View {
     }
 
     private func exportAll() {
-        let entries = store.entries.sorted { left, right in
-            let order = left.title.localizedStandardCompare(right.title)
-            if order == .orderedSame {
-                return left.account.localizedStandardCompare(right.account) == .orderedAscending
-            }
-            return order == .orderedAscending
-        }
+        let entries = store.entries.sorted(by: Self.manageOrder)
         guard !entries.isEmpty else {
             showToast("还没有验证码可导出")
             return
@@ -295,11 +291,7 @@ struct ManageView: View {
         let completion: (NSApplication.ModalResponse) -> Void = { response in
             guard response == .OK, let url = panel.url else { return }
             do {
-                try text.write(to: url, atomically: true, encoding: .utf8)
-                try? FileManager.default.setAttributes(
-                    [.posixPermissions: 0o600],
-                    ofItemAtPath: url.path
-                )
+                try SecureFile.write(Data(text.utf8), to: url)
                 showToast("已导出 \(entries.count) 个验证码")
             } catch {
                 showToast("导出失败：\(error.localizedDescription)")
@@ -314,12 +306,12 @@ struct ManageView: View {
     }
 
     private func copy(_ entry: Entry) {
-        guard let result = entry.currentCode else { return }
+        guard let result = entry.code(at: clock.now) else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(result.code, forType: .string)
         store.touch(id: entry.id)
-        showToast("已复制 \(TOTP.format(result.code))")
+        showToast("已复制")
     }
 
     private func showToast(_ text: String) {
@@ -339,6 +331,7 @@ struct ManageView: View {
 
 private struct ManageRow: View {
     let entry: Entry
+    let clock: SecondClock
     let onCopy: () -> Void
     let onExport: () -> Void
     let onEdit: () -> Void
@@ -368,28 +361,12 @@ private struct ManageRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let result = entry.code(at: context.date)
-                VStack(alignment: .trailing, spacing: 6) {
-                    Text(result.map { TOTP.format($0.code) } ?? "------")
-                        .font(.system(size: 17, weight: .semibold, design: .monospaced))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                    HStack(spacing: 7) {
-                        CountdownBar(
-                            remaining: result?.remaining ?? 0,
-                            period: entry.period,
-                            width: 54
-                        )
-                        Text("\(result?.remaining ?? 0)s")
-                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 24, alignment: .trailing)
-                    }
-                }
-                .frame(width: 156, alignment: .trailing)
-            }
+            TOTPCodeDisplay(
+                entry: entry,
+                clock: clock,
+                fontSize: 17,
+                frameWidth: 156
+            )
 
             HStack(spacing: 4) {
                 RowActionButton(systemImage: "doc.on.doc", help: "复制", action: onCopy)

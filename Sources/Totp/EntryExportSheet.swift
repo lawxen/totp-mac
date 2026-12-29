@@ -5,21 +5,28 @@ import UniformTypeIdentifiers
 
 struct EntryExportSheet: View {
     let entry: Entry
+    private let uri: String
+    private let qrCGImage: CGImage?
+    private let qrImage: NSImage?
 
     @Environment(\.dismiss) private var dismiss
     @State private var status: String?
     @State private var statusToken = UUID()
 
-    private var uri: String {
-        OTPAuthURI.make(for: entry)
-    }
-
-    private var qrImage: NSImage? {
-        guard let cgImage = QRCodeImage.make(for: uri) else { return nil }
-        return NSImage(
-            cgImage: cgImage,
-            size: NSSize(width: cgImage.width, height: cgImage.height)
-        )
+    init(entry: Entry) {
+        self.entry = entry
+        let uri = OTPAuthURI.make(for: entry)
+        self.uri = uri
+        let cgImage = QRCodeImage.make(for: uri)
+        self.qrCGImage = cgImage
+        if let cgImage {
+            self.qrImage = NSImage(
+                cgImage: cgImage,
+                size: NSSize(width: cgImage.width, height: cgImage.height)
+            )
+        } else {
+            self.qrImage = nil
+        }
     }
 
     private var fileBase: String {
@@ -138,11 +145,7 @@ struct EntryExportSheet: View {
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try (uri + "\n").write(to: url, atomically: true, encoding: .utf8)
-            try? FileManager.default.setAttributes(
-                [.posixPermissions: 0o600],
-                ofItemAtPath: url.path
-            )
+            try SecureFile.write(Data((uri + "\n").utf8), to: url)
             showStatus("已保存文本")
         } catch {
             showStatus("保存失败：\(error.localizedDescription)")
@@ -150,8 +153,8 @@ struct EntryExportSheet: View {
     }
 
     private func saveQRCode() {
-        guard let cgImage = QRCodeImage.make(for: uri),
-              let data = NSBitmapImageRep(cgImage: cgImage)
+        guard let qrCGImage,
+              let data = NSBitmapImageRep(cgImage: qrCGImage)
                 .representation(using: .png, properties: [:]) else {
             showStatus("二维码生成失败")
             return
@@ -163,11 +166,7 @@ struct EntryExportSheet: View {
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try data.write(to: url, options: [.atomic])
-            try? FileManager.default.setAttributes(
-                [.posixPermissions: 0o600],
-                ofItemAtPath: url.path
-            )
+            try SecureFile.write(data, to: url)
             showStatus("已保存二维码")
         } catch {
             showStatus("保存失败：\(error.localizedDescription)")

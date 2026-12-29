@@ -80,7 +80,21 @@ struct ImportParserTests {
         let parsed = ImportParser.parse("\(url)\n\(url)")
         #expect(parsed.entries.count == 1)
         #expect(parsed.skipped == 1)
+        #expect(parsed.duplicates == 1)
         #expect(parsed.errors.isEmpty)
+    }
+
+    @Test func errorsDoNotLeakSecrets() {
+        let bareSecret = "JBSWY3DPEHPK3PX1"
+        let bare = ImportParser.parse(bareSecret)
+        #expect(bare.entries.isEmpty)
+        #expect(!bare.errors.joined().contains(bareSecret))
+
+        let malformed = ImportParser.parse(
+            "otpauth://[::1?secret=JBSWY3DPEHPK3PXP"
+        )
+        #expect(malformed.entries.isEmpty)
+        #expect(!malformed.errors.joined().contains("JBSWY3DPEHPK3PXP"))
     }
 
     @Test func unrecognisedInput() {

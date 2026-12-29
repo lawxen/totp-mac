@@ -16,7 +16,7 @@
 make app       # 生成 dist/totp.app（release + 图标 + ad-hoc 签名）
 make run       # 构建并打开
 make install   # 安装到 ~/Applications
-make test      # 运行全部核心测试（当前 30 项）
+make test      # 运行全部核心测试（当前 38 项，6 个 suite）
 make clean     # 清理 .build、dist、生成图标
 
 open dist/totp.app
@@ -94,7 +94,7 @@ docs/                 README 截图（已提交）
 - 默认显示最近使用的 **15** 个验证码，可在 **5–30** 之间调整。
 - 设置保存在 UserDefaults 的 `quickPanelLimit`，默认 15；选项在 `AppSettings.quickPanelLimitOptions`。
 - 调整入口有两处：快捷面板底部数量菜单、管理窗口右上角 `⋯` 菜单。
-- 面板高度由 `AppDelegate.quickPanelHeight()` 根据行数和屏幕可用高度计算；改行高、header/footer 高度时必须同步更新公式。
+- 面板高度由 `QuickPanelLayout.height(rowCount:availableHeight:)` 根据行数和屏幕可用高度计算；改行高、header/footer 高度时必须同步更新公式。快捷面板内调整显示数量时会同步调整 `NSPopover` 高度。
 - 每行右侧显示剩余秒数（与进度条共用已有的每秒刷新，不额外起 timer）。
 - 输入关键字时搜索全部条目；点击一行复制原始数字验证码，约 0.45 秒后关闭面板并更新最近使用排序。
 
@@ -129,7 +129,8 @@ docs/                 README 截图（已提交）
 
 ### 性能约束
 
-- `TimelineView` 只包住验证码 / 剩余秒数 / 进度条，不要包整行；meta、按钮、hover 状态应在外面。
+- 验证码 / 剩余秒数 / 进度条放在 `TOTPCodeDisplay` 中，由面板共享的 `SecondClock`（单个 timer，对齐整秒）驱动；不要包整行，meta、按钮、hover 状态应在外面。
+- 验证码用 `TOTPCodeCache` 按时间步缓存 HMAC 结果，每秒只更新剩余秒数。
 - 关闭的 popover 和管理窗口必须释放 SwiftUI 内容（`AppDelegate.popoverDidClose` / `windowWillClose`），避免隐藏的每秒刷新。
 - 列表的过滤/排序每个 body 只算一次；不要在 `ForEach` 行内重复访问 `filteredEntries` 计算属性。
 - 摄像头扫码已移除；不要重新引入 AVFoundation/Vision 摄像头扫描，统一使用图片导入。
@@ -165,7 +166,7 @@ docs/                 README 截图（已提交）
 
 ## 验收清单
 
-1. `make test` 全部通过（当前 30 项，5 个 suite）。
+1. `make test` 全部通过（当前 38 项，6 个 suite）。
 2. `make app` 成功并完成 ad-hoc 签名。
 3. 手动冒烟：菜单栏图标 → 快捷面板搜索/复制；管理窗口添加/删除/复制；从图片导入二维码；全量导出与单条二维码/文本导出后再导入。
 4. 数据相关改动：确认目录 `0700`、文件 `0600`，旧数据迁移仍可用。

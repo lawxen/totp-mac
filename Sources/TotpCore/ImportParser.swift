@@ -29,11 +29,18 @@ public struct ParsedImport: Equatable {
     public var entries: [ParsedEntry]
     public var skipped: Int
     public var errors: [String]
+    public var duplicates: Int
 
-    public init(entries: [ParsedEntry] = [], skipped: Int = 0, errors: [String] = []) {
+    public init(
+        entries: [ParsedEntry] = [],
+        skipped: Int = 0,
+        errors: [String] = [],
+        duplicates: Int = 0
+    ) {
         self.entries = entries
         self.skipped = skipped
         self.errors = errors
+        self.duplicates = duplicates
     }
 }
 
@@ -60,8 +67,6 @@ private enum ProtoError: LocalizedError {
 }
 
 public enum ImportParser {
-    private static let maxTokenDisplay = 60
-
     public static func parse(_ text: String) -> ParsedImport {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -71,15 +76,24 @@ public enum ImportParser {
         var entries: [ParsedEntry] = []
         var errors: [String] = []
         var skipped = 0
+        var duplicates = 0
         var seen = Set<String>()
 
         func consume(_ result: (entries: [ParsedEntry], skipped: Int, errors: [String])) {
             skipped += result.skipped
             errors.append(contentsOf: result.errors)
             for entry in result.entries {
-                let key = dedupeKey(entry)
+                let key = Entry.duplicateKey(
+                    issuer: entry.issuer,
+                    account: entry.account,
+                    secret: entry.secret,
+                    algorithm: entry.algorithm,
+                    digits: entry.digits,
+                    period: entry.period
+                )
                 if seen.contains(key) {
                     skipped += 1
+                    duplicates += 1
                     continue
                 }
                 seen.insert(key)
@@ -105,7 +119,12 @@ public enum ImportParser {
         if entries.isEmpty && skipped == 0 && errors.isEmpty {
             errors.append("没有发现可导入的验证码")
         }
-        return ParsedImport(entries: entries, skipped: skipped, errors: errors)
+        return ParsedImport(
+            entries: entries,
+            skipped: skipped,
+            errors: errors,
+            duplicates: duplicates
+        )
     }
 
     /// Accepts secrets displayed in groups of four, e.g. "JBSW Y3DP EHPK 3PXP".
@@ -134,13 +153,13 @@ public enum ImportParser {
         if let secret = validatedSecret(token), secret.count >= 16 {
             return ([ParsedEntry(secret: secret)], 0, [])
         }
-        return ([], 0, ["无法识别：\(abbreviate(token))"])
+        return ([], 0, ["无法识别的输入（\(token.count) 个字符）"])
     }
 
     private static func parseOTPAuth(_ raw: String) throws -> ParsedEntry {
         guard let components = URLComponents(string: raw),
               components.scheme?.lowercased() == "otpauth" else {
-            throw ImportFailure(message: "链接格式错误：\(abbreviate(raw))")
+            throw ImportFailure(message: "otpauth 链接格式错误")
         }
         let type = (components.host ?? "").lowercased()
         guard type == "totp" else {
@@ -346,24 +365,9 @@ public enum ImportParser {
         return normalized
     }
 
-    private static func dedupeKey(_ entry: ParsedEntry) -> String {
-        [
-            entry.issuer.lowercased(),
-            entry.account.lowercased(),
-            entry.secret,
-            entry.algorithm,
-            String(entry.digits),
-            String(entry.period)
-        ].joined(separator: "\u{0}")
-    }
-
     private static func fallbackName(_ value: String) -> String {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "未命名" : trimmed
-    }
-
-    private static func abbreviate(_ token: String) -> String {
-        token.count <= maxTokenDisplay ? token : String(token.prefix(maxTokenDisplay)) + "…"
     }
 
     private static func decodeBase64Loose(_ raw: String) -> Data? {

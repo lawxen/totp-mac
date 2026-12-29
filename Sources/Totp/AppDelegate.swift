@@ -121,12 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     @objc private func openDataFolderFromMenu(_ sender: Any?) {
-        let directory = store.dataDirectory
-        try? FileManager.default.createDirectory(
-            at: directory,
-            withIntermediateDirectories: true
-        )
-        NSWorkspace.shared.open(directory)
+        store.ensureDataDirectory()
+        NSWorkspace.shared.open(store.dataDirectory)
     }
 
     @objc private func quitFromMenu(_ sender: Any?) {
@@ -135,22 +131,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     // MARK: - Popover
 
+    private func quickPanelAvailableHeight() -> CGFloat {
+        let screen = statusItem?.button?.window?.screen ?? NSScreen.main
+        return (screen?.visibleFrame.height ?? 900) - 30
+    }
+
     private func quickPanelHeight() -> CGFloat {
         let rowCount = min(AppSettings.quickPanelLimit, store.entries.count)
-        let desired: CGFloat
-        let minimum: CGFloat
-        if rowCount == 0 {
-            desired = 520
-            minimum = 520
-        } else {
-            // 50 header + 38 footer + two dividers + 12 list padding
-            // + rows * 48 + (rows - 1) row dividers.
-            desired = 101 + CGFloat(rowCount) * 49
-            minimum = 280
-        }
-        let screen = statusItem?.button?.window?.screen ?? NSScreen.main
-        let available = max(320, (screen?.visibleFrame.height ?? 900) - 30)
-        return min(max(desired, minimum), available)
+        return QuickPanelLayout.height(
+            rowCount: rowCount,
+            availableHeight: quickPanelAvailableHeight()
+        )
+    }
+
+    private func resizePopover(to height: CGFloat) {
+        guard let popover else { return }
+        let size = NSSize(width: QuickPanelLayout.width, height: height)
+        popover.contentSize = size
+        popover.contentViewController?.view.frame = NSRect(origin: .zero, size: size)
     }
 
     private func showPopover() {
@@ -160,16 +158,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let height = quickPanelHeight()
         let root = QuickPanelView(
             store: store,
-            panelHeight: height,
+            availableHeight: quickPanelAvailableHeight(),
             onOpenManage: { [weak self] in self?.showManageWindow() },
-            onClose: { [weak self] in self?.popover?.close() }
+            onClose: { [weak self] in self?.popover?.close() },
+            onHeightChange: { [weak self] newHeight in
+                self?.resizePopover(to: newHeight)
+            }
         )
         let hosting = NSHostingController(rootView: root)
-        hosting.view.frame = NSRect(x: 0, y: 0, width: 380, height: height)
+        hosting.view.frame = NSRect(
+            x: 0,
+            y: 0,
+            width: QuickPanelLayout.width,
+            height: height
+        )
 
         let popover = NSPopover()
         popover.contentViewController = hosting
-        popover.contentSize = NSSize(width: 380, height: height)
+        popover.contentSize = NSSize(width: QuickPanelLayout.width, height: height)
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self

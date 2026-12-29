@@ -133,28 +133,35 @@ struct ImportSheet: View {
     }
 
     private func importText() {
+        runImport { try store.importText(text) }
+    }
+
+    private func runImport(_ operation: () throws -> ImportSummary) {
         errors = []
         info = nil
         do {
-            let summary = try store.importText(text)
-            if summary.imported > 0 {
-                var message = "已导入 \(summary.imported) 个验证码"
-                if summary.skipped > 0 {
-                    message += "，跳过 \(summary.skipped) 个"
-                }
-                onImported(message)
-                dismiss()
-                return
-            }
-            if summary.skipped > 0 {
-                info = "这些验证码已经存在，跳过 \(summary.skipped) 个。"
-            }
-            errors = summary.errors
-            if summary.errors.isEmpty && summary.skipped == 0 {
-                info = "没有可导入的验证码。"
-            }
+            apply(try operation())
         } catch {
             errors = [error.localizedDescription]
+        }
+    }
+
+    private func apply(_ summary: ImportSummary) {
+        if summary.imported > 0 {
+            var message = "已导入 \(summary.imported) 个验证码"
+            if summary.skipped > 0 {
+                message += "，跳过 \(summary.skipped) 个"
+            }
+            onImported(message)
+            dismiss()
+            return
+        }
+        if summary.duplicateSkipped > 0 {
+            info = "已跳过 \(summary.duplicateSkipped) 个已存在的验证码。"
+        }
+        errors = summary.errors
+        if summary.errors.isEmpty && summary.skipped == 0 {
+            info = "没有可导入的验证码。"
         }
     }
 
@@ -186,23 +193,6 @@ struct ImportSheet: View {
     }
 
     private func importPayload(_ payload: String) {
-        do {
-            let summary = try store.importPayload(payload)
-            if summary.imported > 0 {
-                var message = "已导入 \(summary.imported) 个验证码"
-                if summary.skipped > 0 {
-                    message += "，跳过 \(summary.skipped) 个"
-                }
-                onImported(message)
-                dismiss()
-                return
-            }
-            if summary.skipped > 0 {
-                info = "这些验证码已经存在，跳过 \(summary.skipped) 个。"
-            }
-            errors = summary.errors.isEmpty ? ["没有可导入的验证码。"] : summary.errors
-        } catch {
-            errors = [error.localizedDescription]
-        }
+        runImport { try store.importPayload(payload) }
     }
 }

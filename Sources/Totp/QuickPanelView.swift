@@ -4,17 +4,28 @@ import SwiftUI
 
 struct QuickPanelView: View {
     @ObservedObject var store: EntryStore
-    var panelHeight: CGFloat = 600
+    var availableHeight: CGFloat = 900
     let onOpenManage: () -> Void
     let onClose: () -> Void
+    let onHeightChange: (CGFloat) -> Void
 
     @AppStorage(AppSettings.quickPanelLimitKey)
     private var quickPanelLimit = AppSettings.defaultQuickPanelLimit
+    @StateObject private var clock = SecondClock()
     @State private var query = ""
     @State private var copiedID: String?
+    @State private var copyWorkItem: DispatchWorkItem?
+    @State private var pendingTouchID: String?
 
     private var effectiveLimit: Int {
         AppSettings.clamp(quickPanelLimit)
+    }
+
+    private var panelHeight: CGFloat {
+        QuickPanelLayout.height(
+            rowCount: min(effectiveLimit, store.entries.count),
+            availableHeight: availableHeight
+        )
     }
 
     private var filteredEntries: [Entry] {
@@ -22,11 +33,7 @@ struct QuickPanelView: View {
         if value.isEmpty {
             return Array(store.entries.prefix(effectiveLimit))
         }
-        return store.entries.filter { entry in
-            entry.issuer.localizedCaseInsensitiveContains(value)
-                || entry.account.localizedCaseInsensitiveContains(value)
-                || entry.title.localizedCaseInsensitiveContains(value)
-        }
+        return store.entries.filter { $0.matches(value) }
     }
 
     var body: some View {
@@ -38,9 +45,24 @@ struct QuickPanelView: View {
             divider
             footer(entries)
         }
-        .frame(width: 380, height: panelHeight)
+        .frame(width: QuickPanelLayout.width, height: panelHeight)
         .background(Color(nsColor: .windowBackgroundColor))
         .onExitCommand { onClose() }
+        .onAppear {
+            clock.start()
+        }
+        .onDisappear {
+            copyWorkItem?.cancel()
+            copyWorkItem = nil
+            finishPendingCopy()
+            clock.stop()
+        }
+        .onChange(of: quickPanelLimit) { _ in
+            onHeightChange(panelHeight)
+        }
+        .onChange(of: store.entries.count) { _ in
+            onHeightChange(panelHeight)
+        }
     }
 
     private var divider: some View {
@@ -90,6 +112,7 @@ struct QuickPanelView: View {
                     ForEach(entries) { entry in
                         QuickRow(
                             entry: entry,
+                            clock: clock,
                             copied: copiedID == entry.id,
                             onCopy: { copy(entry) }
                         )
@@ -168,20 +191,34 @@ struct QuickPanelView: View {
     }
 
     private func copy(_ entry: Entry) {
-        guard copiedID == nil, let result = entry.currentCode else { return }
+        // Use the same clock as the row so the copied code always matches
+        // what the user is looking at, even right at a time-step boundary.
+        guard copiedID == nil, let result = entry.code(at: clock.now) else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(result.code, forType: .string)
         copiedID = entry.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-            store.touch(id: entry.id)
+        pendingTouchID = entry.id
+
+        let item = DispatchWorkItem {
+            finishPendingCopy()
             onClose()
         }
+        copyWorkItem?.cancel()
+        copyWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: item)
+    }
+
+    private func finishPendingCopy() {
+        guard let id = pendingTouchID else { return }
+        pendingTouchID = nil
+        store.touch(id: id)
     }
 }
 
 private struct QuickRow: View {
     let entry: Entry
+    let clock: SecondClock
     let copied: Bool
     let onCopy: () -> Void
 
@@ -203,28 +240,7 @@ private struct QuickRow: View {
 
             Spacer(minLength: 8)
 
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let result = entry.code(at: context.date)
-                VStack(alignment: .trailing, spacing: 6) {
-                    Text(copied ? "已复制" : (result.map { TOTP.format($0.code) } ?? "------"))
-                        .font(.system(size: 18, weight: .semibold, design: .monospaced))
-                        .monospacedDigit()
-                        .foregroundStyle(copied ? Color.green : Color.primary)
-                        .lineLimit(1)
-                    HStack(spacing: 6) {
-                        CountdownBar(
-                            remaining: result?.remaining ?? 0,
-                            period: entry.period,
-                            width: 54
-                        )
-                        Text("\(result?.remaining ?? 0)s")
-                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 24, alignment: .trailing)
-                    }
-                }
-            }
+            TOTPCodeDisplay(entry: entry, clock: clock, copied: copied)
         }
         .padding(.horizontal, 16)
         .frame(height: 48)

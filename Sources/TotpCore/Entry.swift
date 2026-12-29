@@ -86,6 +86,43 @@ public struct Entry: Codable, Identifiable, Equatable {
         "\(algorithm) · \(digits) 位 · \(period) 秒"
     }
 
+    public var duplicateKey: String {
+        Entry.duplicateKey(
+            issuer: issuer,
+            account: account,
+            secret: secret,
+            algorithm: algorithm,
+            digits: digits,
+            period: period
+        )
+    }
+
+    public static func duplicateKey(
+        issuer: String,
+        account: String,
+        secret: String,
+        algorithm: String,
+        digits: Int,
+        period: Int
+    ) -> String {
+        [
+            issuer.lowercased(),
+            account.lowercased(),
+            secret,
+            algorithm.uppercased(),
+            String(digits),
+            String(period)
+        ].joined(separator: "\u{0}")
+    }
+
+    public func matches(_ rawQuery: String) -> Bool {
+        let value = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return true }
+        return issuer.localizedCaseInsensitiveContains(value)
+            || account.localizedCaseInsensitiveContains(value)
+            || title.localizedCaseInsensitiveContains(value)
+    }
+
     public var currentCode: TOTPResult? {
         try? TOTP.generate(
             secret: secret,
