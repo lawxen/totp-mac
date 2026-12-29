@@ -13,9 +13,35 @@ struct ImportSheet: View {
     @State private var info: String?
     @State private var showFileImporter = false
     @State private var decodingImage = false
+    @State private var showCameraScanner = false
     @FocusState private var textFocused: Bool
 
     var body: some View {
+        Group {
+            if showCameraScanner {
+                CameraScannerView(
+                    onScan: { payload in
+                        showCameraScanner = false
+                        importPayload(payload)
+                    },
+                    onCancel: { showCameraScanner = false }
+                )
+            } else {
+                importForm
+            }
+        }
+        .padding(24)
+        .frame(width: 560)
+        .fileImporter(
+            isPresented: $showFileImporter,
+            allowedContentTypes: [.image],
+            allowsMultipleSelection: false
+        ) { result in
+            handleFileResult(result)
+        }
+    }
+
+    private var importForm: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("导入验证码")
                 .font(.system(size: 17, weight: .semibold))
@@ -25,6 +51,12 @@ struct ImportSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 10) {
+                Button {
+                    showCameraScanner = true
+                } label: {
+                    Label("摄像头扫码", systemImage: "camera")
+                }
+                .buttonStyle(.bordered)
                 Button {
                     showFileImporter = true
                 } label: {
@@ -39,7 +71,7 @@ struct ImportSheet: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text("支持二维码截图 / 照片")
+                Text("支持摄像头 / 二维码截图 / 照片")
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
             }
@@ -97,7 +129,7 @@ struct ImportSheet: View {
                 .frame(maxHeight: 76)
             }
 
-            Text("Google Authenticator：转移验证码 → 导出账号 → 显示二维码 → 截图保存后用「从图片导入」。")
+            Text("Google Authenticator：转移验证码 → 导出账号 → 显示二维码 → 用「摄像头扫码」或「从图片导入」。")
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -115,15 +147,6 @@ struct ImportSheet: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-        }
-        .padding(24)
-        .frame(width: 560)
-        .fileImporter(
-            isPresented: $showFileImporter,
-            allowedContentTypes: [.image],
-            allowsMultipleSelection: false
-        ) { result in
-            handleFileResult(result)
         }
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {

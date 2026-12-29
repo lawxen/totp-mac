@@ -79,6 +79,7 @@ Sources/Totp/
   EditEntrySheet.swift
   EntryExportSheet.swift 单条导出（二维码/文本）
   ImportSheet.swift
+  CameraScannerView.swift 摄像头二维码扫码导入（AVFoundation）
   Theme.swift         通用 UI 组件
 
 Tests/TotpCoreTests/  Swift Testing 测试
@@ -117,6 +118,7 @@ docs/                 README 截图（已提交）
 - 支持 Google Authenticator `otpauth-migration://`（protobuf；多张分批二维码；HOTP/MD5 跳过并提示）。
 - 支持纯 Base32 密钥，包括 `JBSWY 3DP...` 这种分组写法。
 - 支持图片二维码（PNG/JPG/HEIC 等截图/照片）。
+- 支持摄像头扫码导入（AVFoundation `AVCaptureMetadataOutput`，仅识别二维码）；关闭扫码界面时必须停止并释放 `AVCaptureSession`。
 - 去重键包含发行方、账户、密钥、算法、位数、周期。
 
 ### 导出
@@ -140,7 +142,7 @@ docs/                 README 截图（已提交）
 - 验证码用 `TOTPCodeCache` 按时间步缓存 HMAC 结果，每秒只更新剩余秒数。
 - 关闭的 popover 和管理窗口必须释放 SwiftUI 内容（`AppDelegate.popoverDidClose` / `windowWillClose`），避免隐藏的每秒刷新。
 - 列表的过滤/排序每个 body 只算一次；不要在 `ForEach` 行内重复访问 `filteredEntries` 计算属性。
-- 摄像头扫码已移除；不要重新引入 AVFoundation/Vision 摄像头扫描，统一使用图片导入。
+- 摄像头扫码只使用系统 AVFoundation（`AVCaptureMetadataOutput`），不引入第三方依赖；扫码界面关闭后必须停止 session。
 
 ### UI 约定
 
@@ -190,7 +192,7 @@ docs/                 README 截图（已提交）
 ## 已知限制
 
 - 仅支持 TOTP；HOTP 和 MD5 不支持，导入时会跳过并提示。
-- 不支持摄像头扫码；只支持从图片导入二维码。
+- 摄像头扫码需要系统摄像头权限（`NSCameraUsageDescription`）；不可用时仍可使用图片导入。
 - 密钥明文保存，不使用 Keychain；导出的 `.txt` 同样是明文。
 - 不支持 iCloud/多设备同步、Touch ID 解锁。
 - 菜单栏图标位置受 macOS 多显示器和菜单栏管理工具影响。
