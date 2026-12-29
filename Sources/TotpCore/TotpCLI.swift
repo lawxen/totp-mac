@@ -38,7 +38,7 @@ public enum TotpCLI {
         guard command == "code" || command == "list" else {
             return CLIOutput(
                 exitCode: 2,
-                standardError: "未知命令：\(command)\n\n\(usage)\n"
+                standardError: "未知命令：\(clean(command))\n\n\(usage)\n"
             )
         }
 
@@ -65,7 +65,7 @@ public enum TotpCLI {
                 return CLIOutput(standardOutput: usage + "\n")
             }
             if argument.hasPrefix("-") {
-                return CLIOutput(exitCode: 2, standardError: "未知选项：\(argument)\n")
+                return CLIOutput(exitCode: 2, standardError: "未知选项：\(clean(argument))\n")
             }
             queryParts.append(argument)
             index += 1
@@ -80,7 +80,7 @@ public enum TotpCLI {
                 exitCode: 1,
                 standardError: query.isEmpty
                     ? "尚无验证码，请先在管理窗口中添加或导入。\n"
-                    : "未找到匹配「\(query)」的验证码。\n"
+                    : "未找到匹配「\(clean(query))」的验证码。\n"
             )
         }
 
@@ -98,7 +98,8 @@ public enum TotpCLI {
                 }
             }
             if entries.count > 1 {
-                let candidates = entries.map(displayName).joined(separator: "\n  - ")
+                let candidates = entries.map { clean(displayName($0)) }
+                    .joined(separator: "\n  - ")
                 return CLIOutput(
                     exitCode: 1,
                     standardError: "匹配到多个验证码，请指定更精确的名称：\n  - \(candidates)\n"
@@ -109,7 +110,7 @@ public enum TotpCLI {
             var output = ""
             for entry in entries {
                 let code = entry.code(at: now)?.code ?? "------"
-                output += "\(entry.title)\t\(entry.account)\t\(code)\n"
+                output += "\(clean(entry.title))\t\(clean(entry.account))\t\(code)\n"
             }
             return CLIOutput(standardOutput: output)
         }
@@ -117,20 +118,20 @@ public enum TotpCLI {
 
     private static func makeStore(dataPath: String?) -> EntryStore {
         if let dataPath, !dataPath.isEmpty {
-            return EntryStore(fileURL: URL(fileURLWithPath: dataPath))
+            return EntryStore(fileURL: URL(fileURLWithPath: dataPath), readOnly: true)
         }
         let environment = ProcessInfo.processInfo.environment
         if let path = environment["TOTP_DATA_PATH"], !path.isEmpty {
-            return EntryStore(fileURL: URL(fileURLWithPath: path))
+            return EntryStore(fileURL: URL(fileURLWithPath: path), readOnly: true)
         }
-        return EntryStore()
+        return EntryStore(readOnly: true)
     }
 
     private static func codeOutput(for entry: Entry, now: Date) -> CLIOutput {
         guard let result = entry.code(at: now) else {
             return CLIOutput(
                 exitCode: 1,
-                standardError: "「\(entry.title)」的密钥无效。\n"
+                standardError: "「\(clean(entry.title))」的密钥无效。\n"
             )
         }
         return CLIOutput(standardOutput: result.code + "\n")
@@ -140,5 +141,28 @@ public enum TotpCLI {
         let account = entry.account.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !account.isEmpty, account != entry.title else { return entry.title }
         return "\(entry.title) (\(account))"
+    }
+
+    /// Replaces terminal control/format characters (ANSI escapes, newlines,
+    /// tabs, bidi overrides, etc.) so imported names cannot inject terminal
+    /// sequences or break the TSV output of `totp list`.
+    private static func clean(_ text: String) -> String {
+        var result = ""
+        result.reserveCapacity(text.count)
+        for scalar in text.unicodeScalars {
+            let value = scalar.value
+            let isControl = value < 0x20 || value == 0x7F || (0x80 ... 0x9F).contains(value)
+            let isFormat = (0x200B ... 0x200F).contains(value)
+                || (0x202A ... 0x202E).contains(value)
+                || (0x2060 ... 0x206F).contains(value)
+                || value == 0xFEFF
+            let isSeparator = value == 0x2028 || value == 0x2029
+            if isControl || isFormat || isSeparator {
+                result.append(" ")
+            } else {
+                result.append(String(scalar))
+            }
+        }
+        return result
     }
 }

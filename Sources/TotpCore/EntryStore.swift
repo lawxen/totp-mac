@@ -44,6 +44,7 @@ public final class EntryStore: ObservableObject {
     public let fileURL: URL
 
     private let fileManager = FileManager.default
+    private let readOnly: Bool
     private let saveQueue = DispatchQueue(label: "com.lawxen.totp.store-save")
 
     public static var defaultFileURL: URL {
@@ -58,10 +59,11 @@ public final class EntryStore: ObservableObject {
                 .appendingPathComponent("Library/Application Support", isDirectory: true)
     }
 
-    public init(fileURL: URL? = nil) {
+    public init(fileURL: URL? = nil, readOnly: Bool = false) {
         let usesDefaultLocation = fileURL == nil
         self.fileURL = fileURL ?? EntryStore.defaultFileURL
-        if usesDefaultLocation {
+        self.readOnly = readOnly
+        if usesDefaultLocation && !readOnly {
             migrateLegacyStoreIfNeeded()
         }
         load()
@@ -289,8 +291,15 @@ public final class EntryStore: ObservableObject {
             let data = try Data(contentsOf: fileURL)
             let disk = try JSONDecoder().decode(DiskData.self, from: data)
             entries = sorted(disk.entries.map(sanitize))
-            tightenPermissions()
+            if !readOnly {
+                tightenPermissions()
+            }
         } catch {
+            if readOnly {
+                NSLog("totp: could not load \(fileURL.path): \(error.localizedDescription)")
+                entries = []
+                return
+            }
             let backup = fileURL.appendingPathExtension(
                 "corrupt-\(Int(Date().timeIntervalSince1970))"
             )
