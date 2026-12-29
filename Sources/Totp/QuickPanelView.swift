@@ -11,7 +11,10 @@ struct QuickPanelView: View {
 
     @AppStorage(AppSettings.quickPanelLimitKey)
     private var quickPanelLimit = AppSettings.defaultQuickPanelLimit
-    @StateObject private var clock = SecondClock()
+    // Plain @State, not @StateObject: the panel itself must not be
+    // invalidated every second (that would dismiss the footer count menu
+    // while the user is choosing a value). Only TOTPCodeDisplay subscribes.
+    @State private var clock = SecondClock()
     @State private var query = ""
     @State private var copiedID: String?
     @State private var copyWorkItem: DispatchWorkItem?

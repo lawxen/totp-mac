@@ -13,6 +13,7 @@ struct ImageQRDecoderTests {
         let scaled = output.transformed(by: CGAffineTransform(scaleX: 10, y: 10))
 
         #expect(ImageQRDecoder.decode(image: scaled) == payload)
+        #expect(ImageQRDecoder.decodeUpright(image: scaled) == payload)
     }
 
     @Test func generatedQRCodeRoundTrips() throws {

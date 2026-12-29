@@ -14,11 +14,17 @@ public enum ImageQRDecoder {
     }
 
     public static func decode(image: CIImage) -> String? {
-        guard let detector else { return nil }
+        decode(image: image, orientations: [1, 6, 8, 3])
+    }
 
-        // Try the upright orientation first, then common EXIF rotations for
-        // photos taken with a phone.
-        for orientation in [1, 6, 8, 3] {
+    /// Fast path for live camera frames, which arrive upright.
+    public static func decodeUpright(image: CIImage) -> String? {
+        decode(image: image, orientations: [1])
+    }
+
+    private static func decode(image: CIImage, orientations: [Int]) -> String? {
+        guard let detector else { return nil }
+        for orientation in orientations {
             let features = detector.features(
                 in: image,
                 options: [CIDetectorImageOrientation: NSNumber(value: orientation)]

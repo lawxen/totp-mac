@@ -8,7 +8,9 @@ struct ManageView: View {
 
     @AppStorage(AppSettings.quickPanelLimitKey)
     private var quickPanelLimit = AppSettings.defaultQuickPanelLimit
-    @StateObject private var clock = SecondClock()
+    // Plain @State so the whole management window is not re-rendered every
+    // second; only TOTPCodeDisplay observes the clock.
+    @State private var clock = SecondClock()
     @State private var query = ""
     @State private var activeSheet: ActiveSheet?
     @State private var deleteEntry: Entry?
@@ -69,7 +71,10 @@ struct ManageView: View {
         .onDisappear {
             clock.stop()
         }
-        .sheet(item: $activeSheet, onDismiss: { activeSheet = nil }) { sheet in
+        .sheet(item: $activeSheet, onDismiss: {
+            activeSheet = nil
+            bringManageWindowToFront()
+        }) { sheet in
             switch sheet {
             case .add:
                 AddEntrySheet(store: store) { message in showToast(message) }
@@ -326,6 +331,18 @@ struct ManageView: View {
         }
         toastWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2, execute: item)
+    }
+
+    private func bringManageWindowToFront() {
+        if #available(macOS 14.0, *) {
+            NSApp.activate()
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        if let window = NSApp.windows.first(where: { $0.title == "totp" && $0.isVisible }) {
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
+        }
     }
 }
 

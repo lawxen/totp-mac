@@ -9,10 +9,6 @@ final class SecondClock: ObservableObject {
     @Published private(set) var now = Date()
     private var timer: Timer?
 
-    init() {
-        start()
-    }
-
     func start() {
         guard timer == nil else { return }
         let current = Date()

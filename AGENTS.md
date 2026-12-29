@@ -118,7 +118,7 @@ docs/                 README 截图（已提交）
 - 支持 Google Authenticator `otpauth-migration://`（protobuf；多张分批二维码；HOTP/MD5 跳过并提示）。
 - 支持纯 Base32 密钥，包括 `JBSWY 3DP...` 这种分组写法。
 - 支持图片二维码（PNG/JPG/HEIC 等截图/照片）。
-- 支持摄像头扫码导入（AVFoundation `AVCaptureMetadataOutput`，仅识别二维码）；关闭扫码界面时必须停止并释放 `AVCaptureSession`。
+- 支持摄像头扫码导入（AVFoundation `AVCaptureVideoDataOutput` + `ImageQRDecoder.decodeUpright` 识别二维码）；关闭扫码界面时必须停止并释放 `AVCaptureSession`。
 - 去重键包含发行方、账户、密钥、算法、位数、周期。
 
 ### 导出
@@ -142,7 +142,7 @@ docs/                 README 截图（已提交）
 - 验证码用 `TOTPCodeCache` 按时间步缓存 HMAC 结果，每秒只更新剩余秒数。
 - 关闭的 popover 和管理窗口必须释放 SwiftUI 内容（`AppDelegate.popoverDidClose` / `windowWillClose`），避免隐藏的每秒刷新。
 - 列表的过滤/排序每个 body 只算一次；不要在 `ForEach` 行内重复访问 `filteredEntries` 计算属性。
-- 摄像头扫码只使用系统 AVFoundation（`AVCaptureMetadataOutput`），不引入第三方依赖；扫码界面关闭后必须停止 session。
+- 摄像头扫码只使用系统 AVFoundation + CoreImage（`AVCaptureVideoDataOutput` + `ImageQRDecoder.decodeUpright`），不引入第三方依赖；扫码界面关闭后必须停止 session。
 
 ### UI 约定
 

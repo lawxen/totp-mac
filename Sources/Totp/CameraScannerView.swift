@@ -1,16 +1,21 @@
 import AppKit
 import AVFoundation
+import CoreImage
+import CoreMedia
 import SwiftUI
+import TotpCore
 
-final class CameraScannerModel: NSObject, ObservableObject, AVCaptureMetadataOutputObjectsDelegate {
+final class CameraScannerModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     @Published var status: String?
     let session = AVCaptureSession()
     var onCode: ((String) -> Void)?
 
-    private let sessionQueue = DispatchQueue(label: "com.lawxen.totp.camera")
+    private let sessionQueue = DispatchQueue(label: "com.lawxen.totp.camera.session")
+    private let frameQueue = DispatchQueue(label: "com.lawxen.totp.camera.frames")
     private var configured = false
     private var handled = false
     private var isStarted = false
+    private var lastScanTime: CFTimeInterval = 0
 
     func start() {
         isStarted = true
@@ -40,6 +45,7 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureMetadataOut
             guard let self else { return }
             if !self.configured {
                 self.session.beginConfiguration()
+                self.session.sessionPreset = .high
                 guard let device = AVCaptureDevice.default(for: .video),
                       let input = try? AVCaptureDeviceInput(device: device),
                       self.session.canAddInput(input) else {
@@ -49,22 +55,17 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureMetadataOut
                 }
                 self.session.addInput(input)
 
-                let output = AVCaptureMetadataOutput()
+                let output = AVCaptureVideoDataOutput()
+                output.alwaysDiscardsLateVideoFrames = true
                 guard self.session.canAddOutput(output) else {
                     self.session.commitConfiguration()
-                    self.publishStatus("无法启用二维码识别。")
+                    self.publishStatus("无法启用摄像头图像捕获。")
                     return
                 }
                 self.session.addOutput(output)
-                output.setMetadataObjectsDelegate(self, queue: .main)
-                guard output.availableMetadataObjectTypes.contains(.qr) else {
-                    self.session.commitConfiguration()
-                    self.publishStatus("此摄像头不支持二维码识别。")
-                    return
-                }
-                output.metadataObjectTypes = [.qr]
-                self.configured = true
+                output.setSampleBufferDelegate(self, queue: self.frameQueue)
                 self.session.commitConfiguration()
+                self.configured = true
             }
             if !self.session.isRunning {
                 self.session.startRunning()
@@ -88,20 +89,24 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureMetadataOut
         }
     }
 
-    func metadataOutput(
-        _ output: AVCaptureMetadataOutput,
-        didOutput metadataObjects: [AVMetadataObject],
+    func captureOutput(
+        _ output: AVCaptureOutput,
+        didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
-        guard !handled,
-              let object = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
-              object.type == .qr,
-              let value = object.stringValue,
-              !value.isEmpty else {
+        guard !handled else { return }
+        let now = CACurrentMediaTime()
+        guard now - lastScanTime >= 0.2 else { return }
+        lastScanTime = now
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let image = CIImage(cvPixelBuffer: pixelBuffer)
+        guard let value = ImageQRDecoder.decodeUpright(image: image), !value.isEmpty else {
             return
         }
         handled = true
-        onCode?(value)
+        DispatchQueue.main.async { [weak self] in
+            self?.onCode?(value)
+        }
     }
 }
 
