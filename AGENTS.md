@@ -141,6 +141,7 @@ docs/                 README 截图（已提交）
 - 验证码 / 剩余秒数 / 进度条放在 `TOTPCodeDisplay` 中，由面板共享的 `SecondClock`（单个 timer，对齐整秒）驱动；不要包整行，meta、按钮、hover 状态应在外面。
 - 验证码用 `TOTPCodeCache` 按时间步缓存 HMAC 结果，每秒只更新剩余秒数。
 - 关闭的 popover 和管理窗口必须释放 SwiftUI 内容（`AppDelegate.popoverDidClose` / `windowWillClose`），避免隐藏的每秒刷新。
+- 管理窗口最小化或应用隐藏时暂停 `SecondClock`，恢复时立即刷新当前时间并重启 timer。
 - 列表的过滤/排序每个 body 只算一次；不要在 `ForEach` 行内重复访问 `filteredEntries` 计算属性。
 - 摄像头扫码只使用系统 AVFoundation + CoreImage（`AVCaptureVideoDataOutput` + `ImageQRDecoder.decodeUpright`），不引入第三方依赖；扫码界面关闭后必须停止 session。
 

@@ -11,6 +11,8 @@ struct ManageView: View {
     // Plain @State so the whole management window is not re-rendered every
     // second; only TOTPCodeDisplay observes the clock.
     @State private var clock = SecondClock()
+    @State private var isWindowMinimized = false
+    @State private var isAppHidden = false
     @State private var query = ""
     @State private var activeSheet: ActiveSheet?
     @State private var deleteEntry: Entry?
@@ -66,10 +68,29 @@ struct ManageView: View {
         .frame(minWidth: 860, minHeight: 540)
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
-            clock.start()
+            isAppHidden = NSApp.isHidden
+            updateClockState()
         }
         .onDisappear {
             clock.stop()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMiniaturizeNotification)) { notification in
+            guard let window = notification.object as? NSWindow, window.title == "totp" else { return }
+            isWindowMinimized = true
+            updateClockState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didDeminiaturizeNotification)) { notification in
+            guard let window = notification.object as? NSWindow, window.title == "totp" else { return }
+            isWindowMinimized = false
+            updateClockState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didHideNotification)) { _ in
+            isAppHidden = true
+            updateClockState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didUnhideNotification)) { _ in
+            isAppHidden = false
+            updateClockState()
         }
         .sheet(item: $activeSheet, onDismiss: {
             activeSheet = nil
@@ -342,6 +363,15 @@ struct ManageView: View {
         if let window = NSApp.windows.first(where: { $0.title == "totp" && $0.isVisible }) {
             window.makeKeyAndOrderFront(nil)
             window.orderFrontRegardless()
+        }
+    }
+
+    private func updateClockState() {
+        if isWindowMinimized || isAppHidden {
+            clock.stop()
+        } else {
+            // start() refreshes `now` immediately and realigns the timer.
+            clock.start()
         }
     }
 }
