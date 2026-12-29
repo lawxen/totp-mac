@@ -16,7 +16,7 @@
 make app       # 生成 dist/totp.app（release + 图标 + ad-hoc 签名）
 make run       # 构建并打开
 make install   # 安装到 ~/Applications
-make test      # 运行全部核心测试（当前 38 项，6 个 suite）
+make test      # 运行全部核心测试（当前 43 项，7 个 suite）
 make clean     # 清理 .build、dist、生成图标
 
 open dist/totp.app
@@ -67,6 +67,7 @@ Sources/TotpCore/
   OTPAuthURI.swift    otpauth:// 导出与导出文本
   QRCodeImage.swift   单条导出用的二维码生成
   ImageQRDecoder.swift 图片二维码识别（CIDetector）
+  TotpCLI.swift       命令行 code/list/help 实现（纯逻辑，可测试）
 
 Sources/Totp/
   main.swift          NSApplication 入口（accessory）
@@ -88,6 +89,12 @@ docs/                 README 截图（已提交）
 ```
 
 ## 不能无意破坏的行为
+
+### 命令行
+
+- 同一个可执行文件：`totp code [查询] [--data <path>]`、`totp list [查询] [--data <path>]`、`totp help`；无子命令时仍启动菜单栏应用。
+- CLI 在创建 `NSApplication` 前直接退出，不初始化 UI；支持 `TOTP_DATA_PATH`，不要额外拆一个可执行文件（避免增加体积）。
+- CLI 输出验证码但不输出 secret；测试只用临时 `--data` 文件。
 
 ### 菜单栏快捷面板
 
@@ -166,7 +173,7 @@ docs/                 README 截图（已提交）
 
 ## 验收清单
 
-1. `make test` 全部通过（当前 38 项，6 个 suite）。
+1. `make test` 全部通过（当前 43 项，7 个 suite）。
 2. `make app` 成功并完成 ad-hoc 签名。
 3. 手动冒烟：菜单栏图标 → 快捷面板搜索/复制；管理窗口添加/删除/复制；从图片导入二维码；全量导出与单条二维码/文本导出后再导入。
 4. 数据相关改动：确认目录 `0700`、文件 `0600`，旧数据迁移仍可用。

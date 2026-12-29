@@ -113,6 +113,26 @@ JBSW Y3DP EHPK 3PXP
 
 纯 Base32 密钥也支持分组（如 `JBSW Y3DP EHPK 3PXP`）。
 
+### 命令行
+
+同一个可执行文件支持命令行读取当前验证码，不需要额外安装 CLI：
+
+```bash
+# 直接运行
+~/Applications/totp.app/Contents/MacOS/totp code github
+~/Applications/totp.app/Contents/MacOS/totp list
+
+# 或建软链接后使用
+ln -s ~/Applications/totp.app/Contents/MacOS/totp /usr/local/bin/totp
+totp code github       # 输出原始数字验证码
+totp list              # 每行：名称<TAB>账户<TAB>验证码
+totp help
+```
+
+- 查询会匹配发行方、账户和名称；`code` 匹配到多个条目时会报错并列出候选。
+- 支持 `--data <entries.json>` 或环境变量 `TOTP_DATA_PATH` 指定数据文件。
+- 不提供子命令时仍启动菜单栏应用；CLI 模式不会初始化界面。
+
 ## 数据与安全
 
 - 数据文件：`~/Library/Application Support/totp/entries.json`
@@ -147,4 +167,4 @@ Makefile                   构建、打包、签名、测试
 make test
 ```
 
-覆盖 RFC 6238 官方向量（SHA1/SHA256/SHA512）、Base32 编解码、`otpauth://` 解析与导出往返、Google Authenticator protobuf 迁移数据、HOTP 跳过、去重、存储持久化、文件权限、二维码图片识别与生成往返等。
+覆盖 RFC 6238 官方向量（SHA1/SHA256/SHA512）、Base32 编解码、`otpauth://` 解析与导出往返、Google Authenticator protobuf 迁移数据、HOTP 跳过、去重、存储持久化、文件权限、二维码图片识别与生成往返、CLI 输出与错误处理等。
