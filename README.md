@@ -4,9 +4,9 @@
 
 A tiny local-only TOTP authenticator for the macOS menu bar, written in native Swift with AppKit and SwiftUI. No network requests, no telemetry, no cloud sync.
 
-![Menu bar quick panel](docs/popover.png)
+![Menu bar quick panel](docs/popover-en.png)
 
-![Management window](docs/manage.png)
+![Management window](docs/manage-en.png)
 
 [Features](#features) · [Quick Start](#quick-start) · [Build](#build) · [Usage](#usage) · [CLI](#command-line) · [Security](#data--security) · [Limitations](#limitations)
 
