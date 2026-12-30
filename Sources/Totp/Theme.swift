@@ -1,6 +1,45 @@
 import AppKit
 import SwiftUI
 
+/// Brings the management window back after a system dialog (for example the
+/// camera permission prompt) or sheet dismissal leaves the accessory app
+/// inactive behind other windows.
+@discardableResult
+func bringManageWindowToFront() -> Bool {
+    if NSApp.isActive && !NSApp.isHidden { return true }
+    guard let window = NSApp.windows.first(where: { $0.title == "totp" }) else { return false }
+    if NSApp.isHidden {
+        NSApp.unhide(nil)
+    }
+    NSApp.activate(ignoringOtherApps: true)
+    window.orderFrontRegardless()
+    if let sheet = window.attachedSheet {
+        sheet.makeKeyAndOrderFront(nil)
+    } else {
+        window.makeKeyAndOrderFront(nil)
+    }
+    return NSApp.isActive
+}
+
+private final class FocusRetryState {
+    var finished = false
+}
+
+/// The system permission dialog can restore the previously active app after
+/// closing; retry until activation succeeds, then stop so we never steal
+/// focus later if the user switches to another app.
+func bringManageWindowToFrontAfterSystemPrompt() {
+    let state = FocusRetryState()
+    for delay in [0.0, 0.1, 0.2, 0.35, 0.5, 0.8, 1.2] {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard !state.finished else { return }
+            if bringManageWindowToFront() {
+                state.finished = true
+            }
+        }
+    }
+}
+
 struct SearchField: View {
     @Binding var text: String
     var placeholder: String

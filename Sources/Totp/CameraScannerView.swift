@@ -9,6 +9,7 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureVideoDataOu
     @Published var status: String?
     let session = AVCaptureSession()
     var onCode: ((String) -> Void)?
+    var onPermissionHandled: (() -> Void)?
 
     private let sessionQueue = DispatchQueue(label: "com.lawxen.totp.camera.session")
     private let frameQueue = DispatchQueue(label: "com.lawxen.totp.camera.frames")
@@ -21,11 +22,13 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureVideoDataOu
         isStarted = true
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
+            onPermissionHandled?()
             configureAndStart()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
                 DispatchQueue.main.async {
                     guard let self, self.isStarted else { return }
+                    self.onPermissionHandled?()
                     if granted {
                         self.configureAndStart()
                     } else {
@@ -35,8 +38,10 @@ final class CameraScannerModel: NSObject, ObservableObject, AVCaptureVideoDataOu
             }
         case .denied, .restricted:
             status = L10n.t("未获得摄像头权限，请在系统设置中允许 totp 使用摄像头。")
+            onPermissionHandled?()
         @unknown default:
             status = L10n.t("无法访问摄像头。")
+            onPermissionHandled?()
         }
     }
 
@@ -147,12 +152,23 @@ struct CameraScannerView: View {
             }
         }
         .onAppear {
+            setCameraWindowLevel(.floating)
             model.onCode = onScan
+            model.onPermissionHandled = {
+                bringManageWindowToFrontAfterSystemPrompt()
+            }
             model.start()
         }
         .onDisappear {
             model.stop()
+            setCameraWindowLevel(.normal)
         }
+    }
+
+    private func setCameraWindowLevel(_ level: NSWindow.Level) {
+        guard let window = NSApp.windows.first(where: { $0.title == "totp" }) else { return }
+        window.level = level
+        window.attachedSheet?.level = level
     }
 }
 

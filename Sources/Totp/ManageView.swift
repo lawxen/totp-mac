@@ -370,18 +370,6 @@ struct ManageView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2, execute: item)
     }
 
-    private func bringManageWindowToFront() {
-        if #available(macOS 14.0, *) {
-            NSApp.activate()
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
-        }
-        if let window = NSApp.windows.first(where: { $0.title == "totp" && $0.isVisible }) {
-            window.makeKeyAndOrderFront(nil)
-            window.orderFrontRegardless()
-        }
-    }
-
     private func updateClockState() {
         if isWindowMinimized || isAppHidden {
             clock.stop()
